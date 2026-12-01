@@ -8,6 +8,21 @@ import 'animal_register_screen.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 typedef AnimalListingScreen = AnimalListScreen;
 
+// ── Colors ──
+const Color _primaryGreen = Color(0xFF0C3823);
+const Color _accentGreen = Color(0xFF2D6A4F);
+const Color _bg = Color(0xFFEFF6F1);
+
+const Color _textDark = Color(0xFF1F2937);
+const Color _textMuted = Color(0xFF6B7280);
+const Color _textHint = Color(0xFF9CA3AF);
+
+const Color _red = Color(0xFFEF4444);
+const Color _green = Color(0xFF22C55E);
+const Color _amber = Color(0xFFF59E0B);
+const Color _blue = Color(0xFF3B82F6);
+const Color _teal = Color(0xFF10B981);
+
 class AnimalListScreen extends StatefulWidget {
   final Map<String, dynamic>? farm;
 
@@ -18,16 +33,14 @@ class AnimalListScreen extends StatefulWidget {
 }
 
 class _AnimalListScreenState extends State<AnimalListScreen> {
-  int _selectedFilterIndex = 0;
-  final TextEditingController _searchController = TextEditingController();
+  static const String _allFilter = 'All Animals';
 
-  static const Color _primaryGreen = Color(0xFF0C3823);
-  static const Color _accentGreen = Color(0xFF2D6A4F);
-  static const Color _bg = Color(0xFFEFF6F1);
+  final TextEditingController _searchController = TextEditingController();
+  int _selectedFilterIndex = 0;
 
   // ── State ──
   List<Animal> _animals = [];
-  List<String> _filters = ['All Animals'];
+  List<String> _filters = [_allFilter];
   bool _isLoading = true;
   bool _isRefreshing = false;
   String? _errorMessage;
@@ -44,6 +57,10 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     super.dispose();
   }
 
+  // ───────────────────────────────────────────────────────────────────────────
+  // Data loading
+  // ───────────────────────────────────────────────────────────────────────────
+
   Future<void> _loadData() async {
     try {
       if (!_isRefreshing) {
@@ -53,41 +70,22 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         });
       }
 
-      final farmId = widget.farm != null
-          ? (widget.farm!['id'] is int
-              ? widget.farm!['id'] as int
-              : int.tryParse(widget.farm!['id']?.toString() ?? ''))
-          : null;
+      final rawFarmId = widget.farm?['id'];
+      final farmId = widget.farm == null
+          ? null
+          : (rawFarmId is int ? rawFarmId : int.tryParse('${rawFarmId ?? ''}'));
 
       final result = await AuthService.getAnimals(farmId: farmId);
 
       if (!mounted) return;
 
       if (result['success'] == true && result['data'] != null) {
-        final data = result['data'];
-        List<dynamic> apiAnimals = [];
-        if (data is List) {
-          apiAnimals = data;
-        } else if (data is Map) {
-          apiAnimals = data['animals'] ?? data['data'] ?? [];
-        }
-
-        final loadedAnimals = apiAnimals
-            .map((item) => _fromApiMap(item as Map<String, dynamic>))
-            .toList();
-
-        // Build unique filters from real animals
-        final filterSet = <String>{'All Animals'};
-        for (final a in loadedAnimals) {
-          if (a.breed.isNotEmpty && a.breed != 'Unknown') {
-            filterSet.add(a.breed);
-          }
-        }
-        final filterList = filterSet.toList();
+        final loadedAnimals = _parseAnimals(result['data']);
+        final filters = _buildFilters(loadedAnimals);
 
         setState(() {
           _animals = loadedAnimals;
-          _filters = filterList;
+          _filters = filters;
           if (_selectedFilterIndex >= _filters.length) {
             _selectedFilterIndex = 0;
           }
@@ -96,23 +94,55 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
           _errorMessage = null;
         });
       } else {
-        setState(() {
-          _isLoading = false;
-          _isRefreshing = false;
-          _errorMessage = result['message'] ?? 'Failed to load animals.';
-        });
+        _showError(result['message'] ?? 'Failed to load animals.');
       }
     } catch (e) {
       debugPrint('AuthService getAnimals error: $e');
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _isRefreshing = false;
-          _errorMessage = 'Network error: Please check connection.';
-        });
+        _showError('Network error: Please check connection.');
       }
     }
   }
+
+  void _showError(String message) {
+    setState(() {
+      _isLoading = false;
+      _isRefreshing = false;
+      _errorMessage = message;
+    });
+  }
+
+  List<Animal> _parseAnimals(dynamic data) {
+    List<dynamic> apiAnimals = [];
+    if (data is List) {
+      apiAnimals = data;
+    } else if (data is Map) {
+      apiAnimals = data['animals'] ?? data['data'] ?? [];
+    }
+
+    return apiAnimals
+        .map((item) => _fromApiMap(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Unique filter chips built from the breeds of the real animals.
+  List<String> _buildFilters(List<Animal> animals) {
+    final filterSet = <String>{_allFilter};
+    for (final a in animals) {
+      if (a.breed.isNotEmpty && a.breed != 'Unknown') {
+        filterSet.add(a.breed);
+      }
+    }
+    return filterSet.toList();
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // API map -> Animal
+  // ───────────────────────────────────────────────────────────────────────────
+
+  /// Reads `name` from a nested map, or the value itself when it is not a map.
+  static String? _nameOf(dynamic value) =>
+      value is Map ? value['name']?.toString() : value?.toString();
 
   Animal _fromApiMap(Map<String, dynamic> m) {
     final tagId =
@@ -121,49 +151,32 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         ? m['name'].toString()
         : 'Cattle #$tagId';
 
-    final breedName = m['breed'] is Map
-        ? m['breed']['name']?.toString()
-        : m['breed']?.toString();
-    final typeName = m['animal_type'] is Map
-        ? m['animal_type']['name']?.toString()
-        : m['animal_type']?.toString();
-    final breedDisplay = breedName ?? typeName ?? 'Cow';
+    final typeName = _nameOf(m['animal_type']);
+    final breedDisplay = _nameOf(m['breed']) ?? typeName ?? 'Cow';
 
-    // Image URL resolution:
-    // Check for backend-provided dynamic photo/gallery first
+    // Prefer a backend-provided photo/gallery image, else a breed default.
     final dynamicPhoto = extractPhotoUrl(m);
-    String img;
-    if (dynamicPhoto.isNotEmpty) {
-      img = dynamicPhoto;
-    } else {
-      img = _resolveBreedImageUrl(breedDisplay, typeName ?? '');
-    }
-
-    final st = (m['status'] ?? 'active').toString().toLowerCase();
-    String statusLabel = 'Healthy';
-    if (st == 'sick') {
-      statusLabel = 'Sick';
-    } else if (st == 'dry' || st == 'pregnant') {
-      statusLabel = 'Alert';
-    } else if (st == 'sold') {
-      statusLabel = 'Sold';
-    } else if (st == 'deceased') {
-      statusLabel = 'Deceased';
-    }
+    final img = dynamicPhoto.isNotEmpty
+        ? dynamicPhoto
+        : _resolveBreedImageUrl(breedDisplay, typeName ?? '');
 
     final weight = m['weight']?.toString();
     final yieldStr =
         (weight != null && weight.isNotEmpty) ? '$weight kg' : '15.0 Liters';
-    final ageStr = m['age'] != null
-        ? 'Age: ${m['age']}'
-        : (m['date_of_birth'] != null
-            ? 'DOB: ${m['date_of_birth']}'
-            : 'Age: Active');
+
+    final String ageStr;
+    if (m['age'] != null) {
+      ageStr = 'Age: ${m['age']}';
+    } else if (m['date_of_birth'] != null) {
+      ageStr = 'DOB: ${m['date_of_birth']}';
+    } else {
+      ageStr = 'Age: Active';
+    }
+
+    final widgetFarmName = widget.farm?['name']?.toString() ?? 'Dairy Farm';
     final farmStr = m['farm'] is Map
         ? (m['farm']['name']?.toString() ?? 'Dairy Farm')
-        : (widget.farm != null
-            ? (widget.farm!['name']?.toString() ?? 'Dairy Farm')
-            : 'Dairy Farm');
+        : widgetFarmName;
 
     return Animal(
       tagId: tagId,
@@ -171,7 +184,7 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       breed: breedDisplay,
       age: ageStr,
       imagePath: img,
-      status: statusLabel,
+      status: _statusLabel((m['status'] ?? 'active').toString().toLowerCase()),
       todayYield: yieldStr,
       lastCheckup: 'Recent',
       location: farmStr,
@@ -180,106 +193,123 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     );
   }
 
+  static String _statusLabel(String status) {
+    switch (status) {
+      case 'sick':
+        return 'Sick';
+      case 'dry':
+      case 'pregnant':
+        return 'Alert';
+      case 'sold':
+        return 'Sold';
+      case 'deceased':
+        return 'Deceased';
+      default:
+        return 'Healthy';
+    }
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Image URL helpers
+  // ───────────────────────────────────────────────────────────────────────────
+
   static String resolveImageUrl(dynamic raw) {
     if (raw == null) return '';
-    String s = raw.toString().trim();
+    final s = raw.toString().trim();
     if (s.isEmpty) return '';
-    if (s.startsWith('http://') || s.startsWith('https://')) {
-      return s;
-    }
+    if (s.startsWith('http://') || s.startsWith('https://')) return s;
+
     const base = 'http://127.0.0.1:8000';
-    if (s.startsWith('/storage/')) {
-      return '$base$s';
-    } else if (s.startsWith('storage/')) {
-      return '$base/$s';
-    } else if (s.startsWith('/')) {
-      return '$base/storage$s';
-    } else {
-      return '$base/storage/$s';
-    }
+    if (s.startsWith('/storage/')) return '$base$s';
+    if (s.startsWith('storage/')) return '$base/$s';
+    if (s.startsWith('/')) return '$base/storage$s';
+    return '$base/storage/$s';
   }
 
   static String extractPhotoUrl(dynamic data) {
     if (data is! Map) return '';
+
     // 1. latest_photo_url
-    if (data['latest_photo_url'] != null &&
-        data['latest_photo_url'].toString().trim().isNotEmpty) {
-      final u = resolveImageUrl(data['latest_photo_url']);
-      if (u.isNotEmpty) return u;
-    }
-    // 2. gallery array
-    if (data['gallery'] is List && (data['gallery'] as List).isNotEmpty) {
-      final list = data['gallery'] as List;
-      for (final item in list.reversed) {
+    final latest = resolveImageUrl(data['latest_photo_url']);
+    if (latest.isNotEmpty) return latest;
+
+    // 2. gallery array (newest entry first)
+    final gallery = data['gallery'];
+    if (gallery is List) {
+      for (final item in gallery.reversed) {
         if (item is Map) {
-          final u = item['image_url'] ?? item['image_path'] ?? item['photo'];
-          if (u != null && u.toString().trim().isNotEmpty) {
-            final res = resolveImageUrl(u);
-            if (res.isNotEmpty) return res;
-          }
+          final url = resolveImageUrl(
+              item['image_url'] ?? item['image_path'] ?? item['photo']);
+          if (url.isNotEmpty) return url;
         }
       }
     }
+
     // 3. direct fields
-    for (final k in [
+    const directFields = [
       'photo',
       'image',
       'image_url',
       'photo_url',
       'latest_photo',
-      'image_path'
-    ]) {
-      if (data[k] != null && data[k].toString().trim().isNotEmpty) {
-        final res = resolveImageUrl(data[k]);
-        if (res.isNotEmpty) return res;
-      }
+      'image_path',
+    ];
+    for (final key in directFields) {
+      final url = resolveImageUrl(data[key]);
+      if (url.isNotEmpty) return url;
     }
     return '';
   }
 
-  // Curated, beautiful cattle photography for dairy breeds
+  static bool _containsAny(String text, List<String> keywords) =>
+      keywords.any(text.contains);
+
+  // Curated cattle photography for dairy breeds
   static String _resolveBreedImageUrl(String breed, String type) {
     final b = breed.toLowerCase();
     final t = type.toLowerCase();
 
+    const query = '?auto=format&fit=crop&w=700&q=80';
+    const unsplash = 'https://images.unsplash.com';
+
     if (b.contains('buffalo') || t.contains('buffalo') || b.contains('murrah')) {
       // Murrah / River Buffalo
-      return 'https://images.unsplash.com/photo-1596733430284-f7437764b1a9?auto=format&fit=crop&w=700&q=80';
-    } else if (b.contains('gir') ||
-        b.contains('sahiwal') ||
-        b.contains('desi') ||
-        b.contains('zebu') ||
-        b.contains('red sindhi')) {
+      return '$unsplash/photo-1596733430284-f7437764b1a9$query';
+    }
+    if (_containsAny(b, ['gir', 'sahiwal', 'desi', 'zebu', 'red sindhi'])) {
       // Indian Indigenous Gir Cattle
-      return 'https://images.unsplash.com/photo-1570042225831-d98fa7577f1e?auto=format&fit=crop&w=700&q=80';
-    } else if (b.contains('holstein') ||
-        b.contains('friesian') ||
-        b.contains('hf')) {
+      return '$unsplash/photo-1570042225831-d98fa7577f1e$query';
+    }
+    if (_containsAny(b, ['holstein', 'friesian', 'hf'])) {
       // Holstein Friesian (Black & White Dairy)
-      return 'https://images.unsplash.com/photo-1527153857715-3908f2ae5e81?auto=format&fit=crop&w=700&q=80';
-    } else if (b.contains('jersey') ||
-        b.contains('guernsey') ||
-        b.contains('brown')) {
+      return '$unsplash/photo-1527153857715-3908f2ae5e81$query';
+    }
+    if (_containsAny(b, ['jersey', 'guernsey', 'brown'])) {
       // Jersey Purebred (Brown Cow)
-      return 'https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=700&q=80';
+      return '$unsplash/photo-1546445317-29f4545e9d53$query';
     }
 
     // Default healthy dairy cattle
-    return 'https://images.unsplash.com/photo-1500595046743-cd271d694d30?auto=format&fit=crop&w=700&q=80';
+    return '$unsplash/photo-1500595046743-cd271d694d30$query';
   }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // Filtering & navigation
+  // ───────────────────────────────────────────────────────────────────────────
 
   List<Animal> get _filteredAnimals {
     final filter = _filters.length > _selectedFilterIndex
         ? _filters[_selectedFilterIndex]
-        : 'All Animals';
+        : _allFilter;
 
     var list = _animals;
 
-    if (filter != 'All Animals') {
+    if (filter != _allFilter) {
+      final f = filter.toLowerCase();
       list = list
           .where((a) =>
-              a.breed.toLowerCase().contains(filter.toLowerCase()) ||
-              a.name.toLowerCase().contains(filter.toLowerCase()))
+              a.breed.toLowerCase().contains(f) ||
+              a.name.toLowerCase().contains(f))
           .toList();
     }
 
@@ -308,6 +338,19 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       _loadData();
     }
   }
+
+  void _openDetails(Animal animal) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AnimalDetailScreen(animal: animal.toMap()),
+      ),
+    );
+  }
+
+  // ───────────────────────────────────────────────────────────────────────────
+  // UI
+  // ───────────────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -387,40 +430,8 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Search input
-          Container(
-            height: 44,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (_) => setState(() {}),
-              style: const TextStyle(fontSize: 13.5),
-              decoration: InputDecoration(
-                hintText: 'Search by Tag ID, Name or Breed...',
-                hintStyle:
-                    const TextStyle(fontSize: 13, color: Color(0xFF9CA3AF)),
-                prefixIcon: const Icon(Icons.search,
-                    color: Color(0xFF9CA3AF), size: 20),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear,
-                            size: 18, color: Color(0xFF9CA3AF)),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {});
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
+          _buildSearchField(),
           const SizedBox(height: 10),
-          // Filter Chips
           SizedBox(
             height: 36,
             child: ListView.separated(
@@ -431,6 +442,37 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (_) => setState(() {}),
+        style: const TextStyle(fontSize: 13.5),
+        decoration: InputDecoration(
+          hintText: 'Search by Tag ID, Name or Breed...',
+          hintStyle: const TextStyle(fontSize: 13, color: _textHint),
+          prefixIcon: const Icon(Icons.search, color: _textHint, size: 20),
+          suffixIcon: _searchController.text.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear, size: 18, color: _textHint),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {});
+                  },
+                )
+              : null,
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        ),
       ),
     );
   }
@@ -470,6 +512,8 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     );
   }
 
+  // ── Body states ──
+
   Widget _buildBody() {
     if (_isLoading) {
       return const Center(
@@ -480,133 +524,10 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
       );
     }
 
-    if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.wifi_off_rounded,
-                    color: Color(0xFFEF4444), size: 36),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Failed to load animals',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F2937),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _errorMessage!,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: _loadData,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Try Again'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _primaryGreen,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+    if (_errorMessage != null) return _buildErrorView();
 
     final items = _filteredAnimals;
-
-    if (items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  color: _primaryGreen.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.pets_rounded,
-                  size: 40,
-                  color: _primaryGreen,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _searchController.text.isNotEmpty
-                    ? 'No matching animals'
-                    : 'No animals registered',
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1F2937),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _searchController.text.isNotEmpty
-                    ? 'No animal found for "${_searchController.text}"'
-                    : 'Tap below to add the first animal to your farm.',
-                style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              if (_searchController.text.isNotEmpty)
-                ElevatedButton(
-                  onPressed: () {
-                    setState(() {
-                      _searchController.clear();
-                      _selectedFilterIndex = 0;
-                    });
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryGreen,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('Reset Search'),
-                )
-              else
-                ElevatedButton.icon(
-                  onPressed: _navigateToAddAnimal,
-                  icon: const Icon(Icons.add_rounded, size: 20),
-                  label: const Text('Add Animal'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 12),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
+    if (items.isEmpty) return _buildEmptyView();
 
     return RefreshIndicator(
       onRefresh: _loadData,
@@ -619,9 +540,126 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
     );
   }
 
-  Widget _buildAnimalCard(Animal animal) {
-    final statusColor = _statusColor(animal.status);
+  Widget _buildErrorView() {
+    return _buildStateView(
+      circleSize: 70,
+      color: _red,
+      circleAlpha: 0.1,
+      icon: Icons.wifi_off_rounded,
+      iconSize: 36,
+      title: 'Failed to load animals',
+      titleSize: 16,
+      message: _errorMessage!,
+      action: ElevatedButton.icon(
+        onPressed: _loadData,
+        icon: const Icon(Icons.refresh_rounded, size: 18),
+        label: const Text('Try Again'),
+        style: _buttonStyle(10),
+      ),
+    );
+  }
 
+  Widget _buildEmptyView() {
+    final hasSearch = _searchController.text.isNotEmpty;
+
+    return _buildStateView(
+      circleSize: 80,
+      color: _primaryGreen,
+      circleAlpha: 0.08,
+      icon: Icons.pets_rounded,
+      iconSize: 40,
+      title: hasSearch ? 'No matching animals' : 'No animals registered',
+      titleSize: 17,
+      message: hasSearch
+          ? 'No animal found for "${_searchController.text}"'
+          : 'Tap below to add the first animal to your farm.',
+      action: hasSearch
+          ? ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _searchController.clear();
+                  _selectedFilterIndex = 0;
+                });
+              },
+              style: _buttonStyle(10),
+              child: const Text('Reset Search'),
+            )
+          : ElevatedButton.icon(
+              onPressed: _navigateToAddAnimal,
+              icon: const Icon(Icons.add_rounded, size: 20),
+              label: const Text('Add Animal'),
+              style: _buttonStyle(
+                12,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+            ),
+    );
+  }
+
+  Widget _buildStateView({
+    required double circleSize,
+    required Color color,
+    required double circleAlpha,
+    required IconData icon,
+    required double iconSize,
+    required String title,
+    required double titleSize,
+    required String message,
+    required Widget action,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: circleSize,
+              height: circleSize,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: circleAlpha),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: iconSize),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: titleSize,
+                fontWeight: FontWeight.bold,
+                color: _textDark,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              style: const TextStyle(fontSize: 13, color: _textMuted),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            action,
+          ],
+        ),
+      ),
+    );
+  }
+
+  ButtonStyle _buttonStyle(double radius, {EdgeInsetsGeometry? padding}) {
+    return ElevatedButton.styleFrom(
+      backgroundColor: _primaryGreen,
+      foregroundColor: Colors.white,
+      padding: padding,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+
+  // ── Animal card ──
+
+  Widget _buildAnimalCard(Animal animal) {
     return GestureDetector(
       onTap: () async {
         final changed = await Navigator.push(
@@ -650,166 +688,159 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Animal Image with Badges ──
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(16)),
-                  child: _buildAnimalImage(animal.imagePath, animal.breed),
-                ),
-                // Tag ID badge
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.65),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      animal.tagId,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                // Status badge
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: statusColor.withValues(alpha: 0.4),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      animal.status,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            // ── Card Body ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title + Menu
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          animal.name,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1A1A1A),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => _showOptions(context, animal),
-                        child: const Icon(Icons.more_vert,
-                            size: 20, color: Color(0xFF9E9E9E)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      Text(
-                        animal.age,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const Text(' • ',
-                          style: TextStyle(color: Color(0xFF9CA3AF))),
-                      Flexible(
-                        child: Text(
-                          animal.location,
-                          style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF6B7280)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: Color(0xFFF3F4F6)),
-                  const SizedBox(height: 12),
-
-                  // Stats Row
-                  Row(
-                    children: [
-                      // Today's Yield / Weight
-                      Expanded(
-                        child: _buildStat(
-                          icon: Icons.scale_rounded,
-                          iconColor: const Color(0xFF3B82F6),
-                          label: "WEIGHT / YIELD",
-                          value: animal.todayYield,
-                          valueColor: const Color(0xFF1F2937),
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 36,
-                        color: const Color(0xFFE5E7EB),
-                      ),
-                      // Last Checkup
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 12),
-                          child: _buildStat(
-                            icon: animal.status.toLowerCase() == 'sick'
-                                ? Icons.warning_amber_rounded
-                                : Icons.calendar_today_outlined,
-                            iconColor: animal.status.toLowerCase() == 'sick'
-                                ? const Color(0xFFEF4444)
-                                : const Color(0xFF10B981),
-                            label: 'LAST CHECKUP',
-                            value: animal.lastCheckup,
-                            valueColor: animal.status.toLowerCase() == 'sick'
-                                ? const Color(0xFFEF4444)
-                                : const Color(0xFF1F2937),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            _buildCardImage(animal),
+            _buildCardBody(animal),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCardImage(Animal animal) {
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          child: _buildAnimalImage(animal.imagePath, animal.breed),
+        ),
+        Positioned(
+          top: 10,
+          left: 10,
+          child: _buildBadge(
+            animal.tagId,
+            Colors.black.withValues(alpha: 0.65),
+          ),
+        ),
+        Positioned(
+          top: 10,
+          right: 10,
+          child: _buildBadge(
+            animal.status,
+            _statusColor(animal.status),
+            glow: true,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBadge(String text, Color color, {bool glow = false}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: glow
+            ? [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.4),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardBody(Animal animal) {
+    final isSick = animal.status.toLowerCase() == 'sick';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Title + Menu
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  animal.name,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1A1A1A),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _showOptions(animal),
+                child: const Icon(Icons.more_vert,
+                    size: 20, color: Color(0xFF9E9E9E)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              Text(
+                animal.age,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: _textMuted,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const Text(' • ', style: TextStyle(color: _textHint)),
+              Flexible(
+                child: Text(
+                  animal.location,
+                  style: const TextStyle(fontSize: 12, color: _textMuted),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: Color(0xFFF3F4F6)),
+          const SizedBox(height: 12),
+
+          // Stats row
+          Row(
+            children: [
+              Expanded(
+                child: _buildStat(
+                  icon: Icons.scale_rounded,
+                  iconColor: _blue,
+                  label: 'WEIGHT / YIELD',
+                  value: animal.todayYield,
+                  valueColor: _textDark,
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                color: const Color(0xFFE5E7EB),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 12),
+                  child: _buildStat(
+                    icon: isSick
+                        ? Icons.warning_amber_rounded
+                        : Icons.calendar_today_outlined,
+                    iconColor: isSick ? _red : _teal,
+                    label: 'LAST CHECKUP',
+                    value: animal.lastCheckup,
+                    valueColor: isSick ? _red : _textDark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -950,25 +981,26 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
 
   Color _statusColor(String status) {
     switch (status.toLowerCase()) {
-      case 'healthy':
-      case 'active':
-        return const Color(0xFF22C55E);
       case 'sick':
-        return const Color(0xFFEF4444);
+        return _red;
       case 'dry':
       case 'pregnant':
       case 'alert':
-        return const Color(0xFFF59E0B);
+        return _amber;
       case 'sold':
-        return const Color(0xFF3B82F6);
+        return _blue;
       case 'deceased':
-        return const Color(0xFF6B7280);
+        return _textMuted;
+      case 'healthy':
+      case 'active':
       default:
-        return const Color(0xFF22C55E);
+        return _green;
     }
   }
 
-  void _showOptions(BuildContext context, Animal animal) {
+  // ── Options bottom sheet ──
+
+  void _showOptions(Animal animal) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -980,42 +1012,35 @@ class _AnimalListScreenState extends State<AnimalListScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListTile(
-                leading:
-                    const Icon(Icons.visibility_outlined, color: _primaryGreen),
-                title: const Text('View Details',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          AnimalDetailScreen(animal: animal.toMap()),
-                    ),
-                  );
-                },
+              _buildOptionTile(
+                icon: Icons.visibility_outlined,
+                title: 'View Details',
+                animal: animal,
               ),
-              ListTile(
-                leading: const Icon(Icons.add_circle_outline_rounded,
-                    color: _primaryGreen),
-                title: const Text('Add Observation / Health Record',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          AnimalDetailScreen(animal: animal.toMap()),
-                    ),
-                  );
-                },
+              _buildOptionTile(
+                icon: Icons.add_circle_outline_rounded,
+                title: 'Add Observation / Health Record',
+                animal: animal,
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildOptionTile({
+    required IconData icon,
+    required String title,
+    required Animal animal,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: _primaryGreen),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      onTap: () {
+        Navigator.pop(context);
+        _openDetails(animal);
+      },
     );
   }
 }

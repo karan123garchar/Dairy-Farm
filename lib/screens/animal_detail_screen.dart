@@ -35,6 +35,42 @@ class Animal {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Design tokens
+// ─────────────────────────────────────────────────────────────────────────────
+class _C {
+  _C._();
+
+  // Brand greens
+  static const forest = Color(0xFF0C3823);
+  static const forestDeep = Color(0xFF072718);
+  static const forestMid = Color(0xFF1E5638);
+  static const forestSoft = Color(0xFF2D6A4F);
+  static const pageBg = Color(0xFFEFF6F1);
+  static const clay = Color(0xFFC07A5E);
+  static const gold = Color(0xFFFBBF24);
+  static const progressGreen = Color(0xFF22C55E);
+
+  // Text & neutrals
+  static const textStrong = Color(0xFF111827);
+  static const text = Color(0xFF1F2937);
+  static const textMid = Color(0xFF374151);
+  static const textSoft = Color(0xFF4B5563);
+  static const grey = Color(0xFF6B7280);
+  static const greyLight = Color(0xFF9CA3AF);
+  static const border = Color(0xFFE5E7EB);
+  static const divider = Color(0xFFF3F4F6);
+  static const bannerLabel = Color(0xFFA3AED0);
+
+  // Status colors
+  static const red = Color(0xFFDC2626);
+  static const success = Color(0xFF16A34A);
+  static const emerald = Color(0xFF059669);
+  static const emeraldBg = Color(0xFFD1FAE5);
+  static const orange = Color(0xFFEA580C);
+  static const orangeBg = Color(0xFFFFEDD5);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // AnimalDetailScreen — Full Design with Tabs (Overview, Gallery, Milk, Health)
 // ─────────────────────────────────────────────────────────────────────────────
 class AnimalDetailScreen extends StatefulWidget {
@@ -50,14 +86,17 @@ class AnimalDetailScreen extends StatefulWidget {
 }
 
 class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
-  int _selectedTab = 0;
+  static const String _apiBase = 'http://127.0.0.1:8000';
+  static const String _defaultLocation = 'Stable Block A | Pen 04';
 
-  final List<String> _tabs = [
+  static const List<String> _tabs = [
     'Overview',
     'Gallery',
     'Milk Production',
     'Health Record',
   ];
+
+  int _selectedTab = 0;
 
   // ── Animal Parsed Fields ──
   late String _animalName;
@@ -70,7 +109,6 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   late String _location;
   late String _heroImage;
   int? _animalId;
-  Map<String, dynamic>? _rawMap;
 
   // ── Live API Data ──
   List<dynamic> _apiHealthRecords = [];
@@ -89,59 +127,56 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     _loadGallery();
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Parsing helpers
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  static int? _toInt(dynamic v) =>
+      v is int ? v : int.tryParse(v?.toString() ?? '');
+
+  static bool _hasText(dynamic v) =>
+      v != null && v.toString().trim().isNotEmpty;
+
   static String resolveImageUrl(dynamic raw) {
     if (raw == null) return '';
-    String s = raw.toString().trim();
+    final s = raw.toString().trim();
     if (s.isEmpty) return '';
-    if (s.startsWith('http://') || s.startsWith('https://')) {
-      return s;
-    }
-    const base = 'http://127.0.0.1:8000';
-    if (s.startsWith('/storage/')) {
-      return '$base$s';
-    } else if (s.startsWith('storage/')) {
-      return '$base/$s';
-    } else if (s.startsWith('/')) {
-      return '$base/storage$s';
-    } else {
-      return '$base/storage/$s';
-    }
+    if (s.startsWith('http://') || s.startsWith('https://')) return s;
+    if (s.startsWith('/storage/')) return '$_apiBase$s';
+    if (s.startsWith('storage/')) return '$_apiBase/$s';
+    if (s.startsWith('/')) return '$_apiBase/storage$s';
+    return '$_apiBase/storage/$s';
   }
 
   static String extractPhotoUrl(dynamic data) {
     if (data is! Map) return '';
+
     // 1. latest_photo_url
-    if (data['latest_photo_url'] != null &&
-        data['latest_photo_url'].toString().trim().isNotEmpty) {
-      final u = resolveImageUrl(data['latest_photo_url']);
-      if (u.isNotEmpty) return u;
+    if (_hasText(data['latest_photo_url'])) {
+      return resolveImageUrl(data['latest_photo_url']);
     }
-    // 2. gallery array
-    if (data['gallery'] is List && (data['gallery'] as List).isNotEmpty) {
-      final list = data['gallery'] as List;
-      for (final item in list.reversed) {
+
+    // 2. gallery array (newest first)
+    final gallery = data['gallery'];
+    if (gallery is List) {
+      for (final item in gallery.reversed) {
         if (item is Map) {
           final u = item['image_url'] ?? item['image_path'] ?? item['photo'];
-          if (u != null && u.toString().trim().isNotEmpty) {
-            final res = resolveImageUrl(u);
-            if (res.isNotEmpty) return res;
-          }
+          if (_hasText(u)) return resolveImageUrl(u);
         }
       }
     }
+
     // 3. direct fields
-    for (final k in [
+    for (final k in const [
       'photo',
       'image',
       'image_url',
       'photo_url',
       'latest_photo',
-      'image_path'
+      'image_path',
     ]) {
-      if (data[k] != null && data[k].toString().trim().isNotEmpty) {
-        final res = resolveImageUrl(data[k]);
-        if (res.isNotEmpty) return res;
-      }
+      if (_hasText(data[k])) return resolveImageUrl(data[k]);
     }
     return '';
   }
@@ -151,10 +186,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
 
     if (a is Map) {
       final map = Map<String, dynamic>.from(a);
-      _rawMap = map;
-      _animalId = map['id'] is int
-          ? map['id'] as int
-          : int.tryParse(map['id']?.toString() ?? '');
+      _animalId = _toInt(map['id']);
       _tagId = (map['tag_number'] ?? map['tagId'] ?? map['id'] ?? 'TAG-01')
           .toString();
       _animalName = (map['name'] != null && map['name'].toString().isNotEmpty)
@@ -175,11 +207,13 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           (map['date_of_birth'] != null
               ? 'DOB: ${map['date_of_birth']}'
               : '4.2 Yrs');
-      _yieldValue = (w != null && w.isNotEmpty) ? w : '34.2';
+      final y = (map['today_yield'] ?? map['daily_yield'] ?? map['milk_yield'])
+          ?.toString();
+      _yieldValue = (y != null && y.isNotEmpty) ? y : '34.2';
 
       _location = map['farm'] is Map
-          ? (map['farm']['name']?.toString() ?? 'Stable Block A | Pen 04')
-          : (map['location']?.toString() ?? 'Stable Block A | Pen 04');
+          ? (map['farm']['name']?.toString() ?? _defaultLocation)
+          : (map['location']?.toString() ?? _defaultLocation);
 
       _heroImage = extractPhotoUrl(map);
     } else if (a != null) {
@@ -193,15 +227,15 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         _yieldValue =
             a.todayYield.toString().replaceAll(RegExp(r'[^0-9.]'), '');
         if (_yieldValue.isEmpty) _yieldValue = '34.2';
-        _weight = '$_yieldValue Kg';
+        _weight = '685 Kg';
         _location = a.location.toString();
 
         if (a.rawData is Map) {
-          _rawMap = Map<String, dynamic>.from(a.rawData as Map);
-          _animalId = _rawMap!['id'] is int
-              ? _rawMap!['id'] as int
-              : int.tryParse(_rawMap!['id']?.toString() ?? '');
-          _heroImage = extractPhotoUrl(_rawMap);
+          final raw = Map<String, dynamic>.from(a.rawData as Map);
+          _animalId = _toInt(raw['id']);
+          final rw = raw['weight']?.toString();
+          if (rw != null && rw.isNotEmpty) _weight = '$rw Kg';
+          _heroImage = extractPhotoUrl(raw);
         } else {
           _heroImage = '';
         }
@@ -227,49 +261,49 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     _weight = '685 Kg';
     _status = 'Pregnant';
     _yieldValue = '34.2';
-    _location = 'Stable Block A | Pen 04';
+    _location = _defaultLocation;
     _heroImage = '';
   }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Data loading
+  // ═══════════════════════════════════════════════════════════════════════════
 
   Future<void> _loadLiveAnimalRecords() async {
     if (_animalId == null) return;
 
     // Fetch latest animal details to get real photo if missing
     try {
-      final aRes = await AuthService.getAnimal(_animalId!);
-      if (mounted && aRes['success'] == true && aRes['data'] is Map) {
-        final fetchedPhoto = extractPhotoUrl(aRes['data']);
+      final res = await AuthService.getAnimal(_animalId!);
+      if (mounted && res['success'] == true && res['data'] is Map) {
+        final fetchedPhoto = extractPhotoUrl(res['data']);
         if (fetchedPhoto.isNotEmpty) {
-          setState(() {
-            _heroImage = fetchedPhoto;
-          });
+          setState(() => _heroImage = fetchedPhoto);
         }
       }
     } catch (_) {}
 
     try {
-      final hRes = await AuthService.getHealthRecords(animalId: _animalId);
-      if (mounted && hRes['success'] == true && hRes['data'] is List) {
-        setState(() => _apiHealthRecords = hRes['data']);
+      final res = await AuthService.getHealthRecords(animalId: _animalId);
+      if (mounted && res['success'] == true && res['data'] is List) {
+        setState(() => _apiHealthRecords = res['data']);
       }
     } catch (_) {}
 
     try {
-      final vRes = await AuthService.getVaccinations(animalId: _animalId);
-      if (mounted && vRes['success'] == true && vRes['data'] is List) {
-        setState(() => _apiVaccinationRecords = vRes['data']);
+      final res = await AuthService.getVaccinations(animalId: _animalId);
+      if (mounted && res['success'] == true && res['data'] is List) {
+        setState(() => _apiVaccinationRecords = res['data']);
       }
     } catch (_) {}
 
     try {
-      final mRes = await AuthService.getMilkRecords(animalId: _animalId);
-      if (mounted && mRes['success'] == true && mRes['data'] is List) {
-        setState(() => _apiMilkRecords = mRes['data']);
+      final res = await AuthService.getMilkRecords(animalId: _animalId);
+      if (mounted && res['success'] == true && res['data'] is List) {
+        setState(() => _apiMilkRecords = res['data']);
       }
     } catch (_) {}
   }
-
-  // ── Gallery Helpers ───────────────────────────────────────────────────────
 
   Future<void> _loadGallery() async {
     if (_animalId == null) return;
@@ -299,10 +333,59 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     }
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Actions
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  void _showSnack(String message, {Color? background}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: background),
+    );
+  }
+
+  /// Shows a confirmation dialog with a red destructive "Delete" button.
+  Future<bool> _confirmDelete({
+    required String title,
+    required Widget content,
+    TextStyle? cancelStyle,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        content: content,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel', style: cancelStyle),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _C.red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
   Future<void> _pickAndUploadPhoto() async {
+    if (_animalId == null) {
+      _showSnack('Cannot upload photo: animal ID is missing.',
+          background: _C.red);
+      return;
+    }
+
     final picker = ImagePicker();
-    final XFile? picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (picked == null || _animalId == null || !mounted) return;
+    final XFile? picked =
+        await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    if (picked == null || !mounted) return;
 
     // Show caption dialog
     String caption = '';
@@ -312,7 +395,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Add Caption', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text('Add Caption',
+            style: TextStyle(fontWeight: FontWeight.bold)),
         content: TextField(
           controller: captionCtrl,
           decoration: InputDecoration(
@@ -321,9 +405,15 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0C3823), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _C.forest,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               caption = captionCtrl.text.trim();
               Navigator.pop(ctx, true);
@@ -341,7 +431,10 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
 
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Uploading photo...'), duration: Duration(seconds: 2)),
+      const SnackBar(
+        content: Text('Uploading photo...'),
+        duration: Duration(seconds: 2),
+      ),
     );
 
     final res = await AuthService.uploadAnimalGalleryPhoto(
@@ -352,92 +445,100 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     );
     if (!mounted) return;
     if (res['success'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Photo uploaded successfully!'), backgroundColor: Color(0xFF16A34A)),
-      );
+      _showSnack('Photo uploaded successfully!', background: _C.success);
       _loadGallery();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'] ?? 'Upload failed.'), backgroundColor: const Color(0xFFDC2626)),
-      );
+      _showSnack(res['message'] ?? 'Upload failed.', background: _C.red);
     }
   }
 
   Future<void> _deleteGalleryPhoto(int photoId) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete Photo', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: const Text('Are you sure you want to delete this photo?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await _confirmDelete(
+      title: 'Delete Photo',
+      content: const Text('Are you sure you want to delete this photo?'),
     );
-    if (confirm != true) return;
+    if (!confirmed) return;
+
     final res = await AuthService.deleteAnimalGalleryPhoto(photoId);
     if (!mounted) return;
     if (res['success'] == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Photo deleted.'), backgroundColor: Color(0xFF16A34A)),
-      );
+      _showSnack('Photo deleted.', background: _C.success);
       _loadGallery();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'] ?? 'Delete failed.'), backgroundColor: const Color(0xFFDC2626)),
-      );
+      _showSnack(res['message'] ?? 'Delete failed.', background: _C.red);
     }
   }
 
   Future<void> _deleteAnimal() async {
     if (_animalId == null) return;
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete Animal', style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to remove animal #$_tagId ($_animalName)?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await _confirmDelete(
+      title: 'Delete Animal',
+      content:
+          Text('Are you sure you want to remove animal #$_tagId ($_animalName)?'),
+      cancelStyle: const TextStyle(color: Colors.grey),
     );
+    if (!confirmed) return;
 
-    if (confirm == true) {
-      final res = await AuthService.deleteAnimal(_animalId!);
-      if (!mounted) return;
-      if (res['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Animal deleted successfully.')),
-        );
-        Navigator.pop(context, true);
-      }
+    final res = await AuthService.deleteAnimal(_animalId!);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      _showSnack('Animal deleted successfully.');
+      Navigator.pop(context, true);
+    } else {
+      _showSnack(res['message'] ?? 'Failed to delete animal.',
+          background: _C.red);
     }
   }
+
+  void _openScreen(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Shared UI building blocks
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  BoxDecoration _cardDecoration({double radius = 12}) => BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: _C.border, width: 1),
+      );
+
+  Widget _card({required Widget child, EdgeInsets? padding}) => Container(
+        width: double.infinity,
+        padding: padding ?? const EdgeInsets.all(16),
+        decoration: _cardDecoration(),
+        child: child,
+      );
+
+  Widget _cardTitle(String text, {double size = 16}) => Text(
+        text,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.bold,
+          color: _C.textStrong,
+        ),
+      );
+
+  Widget _divider([double height = 16]) =>
+      Divider(color: _C.divider, height: height);
+
+  /// Interleaves [items] with dividers of the given [height].
+  List<Widget> _separated(List<Widget> items, double height) => [
+        for (int i = 0; i < items.length; i++) ...[
+          items[i],
+          if (i < items.length - 1) _divider(height),
+        ],
+      ];
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Build
+  // ═══════════════════════════════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF6F1),
+      backgroundColor: _C.pageBg,
       appBar: _buildAppBar(),
       body: SingleChildScrollView(
         child: Column(
@@ -445,7 +546,9 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           children: [
             // ── Hero Image Header ──
             _buildHeroHeader(
-              name: _animalName.contains('-') ? _animalName : '$_animalName - $_breed Elite',
+              name: _animalName.contains('-')
+                  ? _animalName
+                  : '$_animalName - $_breed Elite',
               tagId: _tagId.startsWith('Tag') ? _tagId : 'Tag #$_tagId',
               imageUrl: _heroImage,
               location: _location,
@@ -457,12 +560,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             // ── Tab Content ──
             Padding(
               padding: const EdgeInsets.all(16.0),
-              child: _buildTabContent(
-                age: _age,
-                breed: _breed,
-                status: _status,
-                yieldValue: _yieldValue,
-              ),
+              child: _buildTabContent(),
             ),
           ],
         ),
@@ -473,11 +571,12 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   // ── AppBar ──────────────────────────────────────────────
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: const Color(0xFF0C3823),
+      backgroundColor: _C.forest,
       elevation: 0,
       scrolledUnderElevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+            color: Colors.white, size: 20),
         onPressed: () => Navigator.of(context).pop(),
       ),
       title: const Text(
@@ -493,71 +592,61 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert, color: Colors.white, size: 22),
           onSelected: (val) {
-            if (val == 'health') {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const HealthRegisterScreen()),
-              );
-            } else if (val == 'vaccine') {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const VaccinationRegisterScreen()),
-              );
-            } else if (val == 'breeding') {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const BreedingRegisterScreen()),
-              );
-            } else if (val == 'delete') {
-              _deleteAnimal();
+            switch (val) {
+              case 'health':
+                _openScreen(const HealthRegisterScreen());
+                break;
+              case 'vaccine':
+                _openScreen(const VaccinationRegisterScreen());
+                break;
+              case 'breeding':
+                _openScreen(const BreedingRegisterScreen());
+                break;
+              case 'delete':
+                _deleteAnimal();
+                break;
             }
           },
           itemBuilder: (_) => [
-            const PopupMenuItem(
-              value: 'health',
-              child: Row(
-                children: [
-                  Icon(Icons.health_and_safety_outlined, size: 18, color: Color(0xFF0C3823)),
-                  SizedBox(width: 8),
-                  Text('Add Health Record'),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'vaccine',
-              child: Row(
-                children: [
-                  Icon(Icons.vaccines_outlined, size: 18, color: Color(0xFF0C3823)),
-                  SizedBox(width: 8),
-                  Text('Add Vaccination'),
-                ],
-              ),
-            ),
-            const PopupMenuItem(
-              value: 'breeding',
-              child: Row(
-                children: [
-                  Icon(Icons.favorite_border_rounded, size: 18, color: Color(0xFF0C3823)),
-                  SizedBox(width: 8),
-                  Text('Add Breeding Record'),
-                ],
-              ),
-            ),
+            _menuItem('health', Icons.health_and_safety_outlined,
+                'Add Health Record'),
+            _menuItem('vaccine', Icons.vaccines_outlined, 'Add Vaccination'),
+            _menuItem('breeding', Icons.favorite_border_rounded,
+                'Add Breeding Record'),
             if (_animalId != null)
-              const PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline, size: 18, color: Color(0xFFDC2626)),
-                    SizedBox(width: 8),
-                    Text('Delete Animal', style: TextStyle(color: Color(0xFFDC2626))),
-                  ],
-                ),
+              _menuItem(
+                'delete',
+                Icons.delete_outline,
+                'Delete Animal',
+                color: _C.red,
+                destructive: true,
               ),
           ],
         ),
         const SizedBox(width: 4),
       ],
+    );
+  }
+
+  PopupMenuItem<String> _menuItem(
+    String value,
+    IconData icon,
+    String label, {
+    Color color = _C.forest,
+    bool destructive = false,
+  }) {
+    return PopupMenuItem<String>(
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: destructive ? const TextStyle(color: _C.red) : null,
+          ),
+        ],
+      ),
     );
   }
 
@@ -574,7 +663,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         Container(
           height: 240,
           width: double.infinity,
-          color: const Color(0xFF0C3823),
+          color: _C.forest,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -609,19 +698,20 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 children: [
                   // Elite Producer Pill
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0C3823).withValues(alpha: 0.85),
+                      color: _C.forest.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.2),
                         width: 0.5,
                       ),
                     ),
-                    child: Row(
+                    child: const Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.stars, color: Color(0xFFFBBF24), size: 12),
+                      children: [
+                        Icon(Icons.stars, color: _C.gold, size: 12),
                         SizedBox(width: 4),
                         Text(
                           'Elite Producer',
@@ -638,9 +728,10 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
 
                   // Tag ID Pill
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFC07A5E).withValues(alpha: 0.85),
+                      color: _C.clay.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -694,12 +785,12 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           if (progress == null) return child;
           return const Center(
             child: CircularProgressIndicator(
-              color: Color(0xFF22C55E),
+              color: _C.progressGreen,
               strokeWidth: 2,
             ),
           );
         },
-        errorBuilder: (_, error, ___) => _buildFallbackHero(),
+        errorBuilder: (_, __, ___) => _buildFallbackHero(),
       );
     }
     return _buildFallbackHero();
@@ -709,7 +800,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFF0C3823), Color(0xFF1E5638), Color(0xFF2D6A4F)],
+          colors: [_C.forest, _C.forestMid, _C.forestSoft],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -727,9 +818,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       width: double.infinity,
       child: Container(
         decoration: const BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: Color(0xFFE5E7EB), width: 1),
-          ),
+          border: Border(bottom: BorderSide(color: _C.border, width: 1)),
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -738,15 +827,14 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             children: List.generate(_tabs.length, (index) {
               final isSelected = _selectedTab == index;
               return GestureDetector(
-                onTap: () {
-                  setState(() => _selectedTab = index);
-                },
+                onTap: () => setState(() => _selectedTab = index),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
                     border: Border(
                       bottom: BorderSide(
-                        color: isSelected ? const Color(0xFF2D6A4F) : Colors.transparent,
+                        color: isSelected ? _C.forestSoft : Colors.transparent,
                         width: 2.5,
                       ),
                     ),
@@ -755,8 +843,9 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                     _tabs[index],
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      color: isSelected ? const Color(0xFF0C3823) : const Color(0xFF6B7280),
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? _C.forest : _C.grey,
                     ),
                   ),
                 ),
@@ -769,24 +858,14 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   }
 
   // ── Tab Content Switcher ──────────────────────────────────
-  Widget _buildTabContent({
-    required String age,
-    required String breed,
-    required String status,
-    required String yieldValue,
-  }) {
+  Widget _buildTabContent() {
     switch (_selectedTab) {
       case 0:
-        return _buildOverviewTab(
-          age: age,
-          breed: breed,
-          status: status,
-          yieldValue: yieldValue,
-        );
+        return _buildOverviewTab();
       case 1:
         return _buildGalleryTab();
       case 2:
-        return _buildMilkTab(yieldValue: yieldValue);
+        return _buildMilkTab();
       case 3:
         return _buildHealthTab();
       default:
@@ -794,23 +873,16 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     }
   }
 
-  // ── Overview Tab ──────────────────────────────────────────
-  Widget _buildOverviewTab({
-    required String age,
-    required String breed,
-    required String status,
-    required String yieldValue,
-  }) {
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Overview Tab
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  Widget _buildOverviewTab() {
     return Column(
       children: [
-        _buildSpecsGrid(
-          age: age,
-          weight: _weight,
-          breed: breed,
-          status: status,
-        ),
+        _buildSpecsGrid(),
         const SizedBox(height: 14),
-        _buildYieldBanner(yieldValue: yieldValue),
+        _buildYieldBanner(),
         const SizedBox(height: 14),
         _buildHealthSummaryCard(),
         const SizedBox(height: 14),
@@ -823,12 +895,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   }
 
   // ── Specs 2x2 Grid ────────────────────────────────────────
-  Widget _buildSpecsGrid({
-    required String age,
-    required String weight,
-    required String breed,
-    required String status,
-  }) {
+  Widget _buildSpecsGrid() {
     return Column(
       children: [
         Row(
@@ -837,7 +904,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               child: _buildSpecCard(
                 icon: Icons.calendar_today_outlined,
                 label: 'AGE',
-                value: age,
+                value: _age,
               ),
             ),
             const SizedBox(width: 12),
@@ -845,7 +912,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               child: _buildSpecCard(
                 icon: Icons.scale_outlined,
                 label: 'WEIGHT',
-                value: weight,
+                value: _weight,
               ),
             ),
           ],
@@ -857,7 +924,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               child: _buildSpecCard(
                 icon: Icons.groups_outlined,
                 label: 'BREED',
-                value: breed,
+                value: _breed,
               ),
             ),
             const SizedBox(width: 12),
@@ -865,8 +932,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               child: _buildSpecCard(
                 icon: Icons.favorite_border_rounded,
                 label: 'STATUS',
-                value: status,
-                valueColor: const Color(0xFF0C3823),
+                value: _status,
+                valueColor: _C.forest,
               ),
             ),
           ],
@@ -879,26 +946,22 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     required IconData icon,
     required String label,
     required String value,
-    Color valueColor = const Color(0xFF1F2937),
+    Color valueColor = _C.text,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: const Color(0xFF0C3823)),
+          Icon(icon, size: 20, color: _C.forest),
           const SizedBox(height: 8),
           Text(
             label,
             style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF6B7280),
+              color: _C.grey,
               letterSpacing: 0.5,
             ),
           ),
@@ -919,12 +982,12 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   }
 
   // ── Daily Average Yield Banner ────────────────────────────
-  Widget _buildYieldBanner({required String yieldValue}) {
+  Widget _buildYieldBanner() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF072718),
+        color: _C.forestDeep,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -935,7 +998,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w700,
-              color: Color(0xFFA3AED0),
+              color: _C.bannerLabel,
               letterSpacing: 0.5,
             ),
           ),
@@ -945,7 +1008,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                yieldValue,
+                _yieldValue,
                 style: const TextStyle(
                   fontSize: 34,
                   fontWeight: FontWeight.w900,
@@ -971,42 +1034,25 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
 
   // ── Health Summary Card ───────────────────────────────────
   Widget _buildHealthSummaryCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-      ),
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Health Summary',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF111827),
-            ),
-          ),
+          _cardTitle('Health Summary'),
           const SizedBox(height: 12),
-          Row(
+          const Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: const [
+            children: [
               Text(
                 'Last Vet Visit',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: Color(0xFF6B7280),
-                ),
+                style: TextStyle(fontSize: 12.5, color: _C.grey),
               ),
               Text(
                 'Recent Checkup',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF374151),
+                  color: _C.textMid,
                 ),
               ),
             ],
@@ -1017,21 +1063,21 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             child: const LinearProgressIndicator(
               value: 0.92,
               minHeight: 7,
-              backgroundColor: Color(0xFFE5E7EB),
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF0C3823)),
+              backgroundColor: _C.border,
+              valueColor: AlwaysStoppedAnimation<Color>(_C.forest),
             ),
           ),
           const SizedBox(height: 10),
           RichText(
             text: const TextSpan(
-              style: TextStyle(fontSize: 11.5, color: Color(0xFF6B7280)),
+              style: TextStyle(fontSize: 11.5, color: _C.grey),
               children: [
                 TextSpan(text: 'General Health Score: '),
                 TextSpan(
                   text: '92/100 (Optimal)',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF111827),
+                    color: _C.textStrong,
                   ),
                 ),
               ],
@@ -1044,36 +1090,23 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
 
   // ── Genetic Markers Card ──────────────────────────────────
   Widget _buildGeneticMarkersCard() {
-    final markers = ['A2A2 Protein', 'High Longevity', 'Fertility+'];
+    const markers = ['A2A2 Protein', 'High Longevity', 'Fertility+'];
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-      ),
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Genetic Markers',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF111827),
-            ),
-          ),
+          _cardTitle('Genetic Markers'),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: markers.map((marker) {
               return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3F4F6),
+                  color: _C.divider,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
@@ -1081,7 +1114,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF374151),
+                    color: _C.textMid,
                   ),
                 ),
               );
@@ -1094,13 +1127,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
 
   // ── Recent Activity Card ──────────────────────────────────
   Widget _buildRecentActivityCard() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-      ),
+    return _card(
+      padding: EdgeInsets.zero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1109,50 +1137,41 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Recent Activity',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF111827),
-                  ),
-                ),
+                _cardTitle('Recent Activity'),
                 GestureDetector(
-                  onTap: () {
-                    setState(() => _selectedTab = 3);
-                  },
-                  child: Row(
-                    children: const [
+                  onTap: () => setState(() => _selectedTab = 3),
+                  child: const Row(
+                    children: [
                       Text(
                         'View Full History',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF0C3823),
+                          color: _C.forest,
                         ),
                       ),
                       SizedBox(width: 2),
-                      Icon(Icons.chevron_right, size: 16, color: Color(0xFF0C3823)),
+                      Icon(Icons.chevron_right, size: 16, color: _C.forest),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF3F4F6)),
+          _divider(1),
           _buildActivityItem(
             icon: Icons.vaccines,
-            iconBg: const Color(0xFFD1FAE5),
-            iconColor: const Color(0xFF059669),
+            iconBg: _C.emeraldBg,
+            iconColor: _C.emerald,
             title: 'Routine Vaccination Booster',
             subtitle: 'Immunization dose administered by Veterinary Officer',
             timeAgo: 'Recent',
           ),
-          const Divider(height: 1, color: Color(0xFFF3F4F6)),
+          _divider(1),
           _buildActivityItem(
             icon: Icons.medical_services_outlined,
-            iconBg: const Color(0xFFFFEDD5),
-            iconColor: const Color(0xFFEA580C),
+            iconBg: _C.orangeBg,
+            iconColor: _C.orange,
             title: 'Health & Lactation Inspection',
             subtitle: 'Routine cattle health assessment completed',
             timeAgo: '1 week ago',
@@ -1190,7 +1209,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                   style: const TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF111827),
+                    color: _C.textStrong,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1198,7 +1217,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                   subtitle,
                   style: const TextStyle(
                     fontSize: 11.5,
-                    color: Color(0xFF6B7280),
+                    color: _C.grey,
                     height: 1.3,
                   ),
                 ),
@@ -1208,17 +1227,17 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           const SizedBox(width: 8),
           Text(
             timeAgo,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFF9CA3AF),
-            ),
+            style: const TextStyle(fontSize: 11, color: _C.greyLight),
           ),
         ],
       ),
     );
   }
 
-  // ── Gallery Tab ───────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Gallery Tab
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Widget _buildGalleryTab() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1234,7 +1253,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF111827),
+                  color: _C.textStrong,
                 ),
               ),
               ElevatedButton.icon(
@@ -1242,10 +1261,12 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 icon: const Icon(Icons.add_a_photo_outlined, size: 16),
                 label: const Text('Add Photo', style: TextStyle(fontSize: 13)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0C3823),
+                  backgroundColor: _C.forest,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
                 ),
               ),
             ],
@@ -1262,44 +1283,11 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       return Container(
         height: 180,
         alignment: Alignment.center,
-        child: const CircularProgressIndicator(color: Color(0xFF0C3823)),
+        child: const CircularProgressIndicator(color: _C.forest),
       );
     }
 
-    if (_liveGallery.isEmpty) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFDCFCE7),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFBBF7D0)),
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0C3823).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.photo_library_outlined, color: Color(0xFF0C3823), size: 32),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'No photos yet',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF111827)),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Tap "Add Photo" to upload the first image for this animal.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF6B7280)),
-            ),
-          ],
-        ),
-      );
-    }
+    if (_liveGallery.isEmpty) return _buildEmptyGallery();
 
     return GridView.builder(
       shrinkWrap: true,
@@ -1311,18 +1299,63 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         childAspectRatio: 0.88,
       ),
       itemCount: _liveGallery.length,
-      itemBuilder: (context, index) => _buildLivePhotoCard(_liveGallery[index] as Map<String, dynamic>),
+      itemBuilder: (context, index) =>
+          _buildLivePhotoCard(_liveGallery[index] as Map<String, dynamic>),
+    );
+  }
+
+  Widget _buildEmptyGallery() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFDCFCE7),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFBBF7D0)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _C.forest.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.photo_library_outlined,
+                color: _C.forest, size: 32),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'No photos yet',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: _C.textStrong,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Tap "Add Photo" to upload the first image for this animal.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, color: _C.grey),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildLivePhotoCard(Map<String, dynamic> photo) {
-    final rawUrl = photo['image_url'] ?? photo['image_path'] ?? '';
-    final imageUrl = resolveImageUrl(rawUrl);
+    final imageUrl =
+        resolveImageUrl(photo['image_url'] ?? photo['image_path'] ?? '');
     final caption = photo['caption']?.toString() ?? '';
-    final photoId = photo['id'] is int ? photo['id'] as int : int.tryParse(photo['id']?.toString() ?? '') ?? 0;
+    final photoId = _toInt(photo['id']) ?? 0;
 
     return GestureDetector(
-      onTap: () => _showLiveMediaViewer(imageUrl: imageUrl, caption: caption, photoId: photoId),
+      onTap: () => _showLiveMediaViewer(
+        imageUrl: imageUrl,
+        caption: caption,
+        photoId: photoId,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -1339,32 +1372,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           borderRadius: BorderRadius.circular(12),
           child: Stack(
             children: [
-              Positioned.fill(
-                child: imageUrl.isNotEmpty
-                    ? Image.network(
-                        imageUrl,
-                        fit: BoxFit.cover,
-                        loadingBuilder: (ctx, child, prog) => prog == null
-                            ? child
-                            : Container(
-                                color: const Color(0xFFEFF6F1),
-                                alignment: Alignment.center,
-                                child: const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0C3823)),
-                                ),
-                              ),
-                        errorBuilder: (_, __, ___) => Container(
-                          color: const Color(0xFFEFF6F1),
-                          child: const Icon(Icons.broken_image_outlined, size: 36, color: Color(0xFF9CA3AF)),
-                        ),
-                      )
-                    : Container(
-                        color: const Color(0xFFEFF6F1),
-                        child: const Icon(Icons.image_outlined, size: 36, color: Color(0xFF9CA3AF)),
-                      ),
-              ),
+              Positioned.fill(child: _buildGalleryThumbnail(imageUrl)),
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
@@ -1392,7 +1400,8 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                       color: Colors.black.withValues(alpha: 0.55),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.delete_outline, color: Colors.white, size: 14),
+                    child: const Icon(Icons.delete_outline,
+                        color: Colors.white, size: 14),
                   ),
                 ),
               ),
@@ -1421,6 +1430,38 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     );
   }
 
+  Widget _buildGalleryThumbnail(String imageUrl) {
+    if (imageUrl.isEmpty) {
+      return Container(
+        color: _C.pageBg,
+        child: const Icon(Icons.image_outlined, size: 36, color: _C.greyLight),
+      );
+    }
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      loadingBuilder: (ctx, child, prog) => prog == null
+          ? child
+          : Container(
+              color: _C.pageBg,
+              alignment: Alignment.center,
+              child: const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: _C.forest,
+                ),
+              ),
+            ),
+      errorBuilder: (_, __, ___) => Container(
+        color: _C.pageBg,
+        child: const Icon(Icons.broken_image_outlined,
+            size: 36, color: _C.greyLight),
+      ),
+    );
+  }
+
   void _showLiveMediaViewer({
     required String imageUrl,
     required String caption,
@@ -1442,9 +1483,14 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                       ? Image.network(
                           imageUrl,
                           fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, color: Colors.white30, size: 80),
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.broken_image,
+                            color: Colors.white30,
+                            size: 80,
+                          ),
                         )
-                      : const Icon(Icons.image_not_supported, color: Colors.white30, size: 80),
+                      : const Icon(Icons.image_not_supported,
+                          color: Colors.white30, size: 80),
                 ),
               ),
               Positioned(
@@ -1458,13 +1504,18 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                       Expanded(
                         child: Text(
                           caption,
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       )
                     else
                       const SizedBox.shrink(),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                      icon:
+                          const Icon(Icons.close, color: Colors.white, size: 28),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -1479,16 +1530,25 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                     _deleteGalleryPhoto(photoId);
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDC2626).withValues(alpha: 0.85),
+                      color: _C.red.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.delete_outline, color: Colors.white, size: 18),
+                        Icon(Icons.delete_outline,
+                            color: Colors.white, size: 18),
                         SizedBox(width: 6),
-                        Text('Delete', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(
+                          'Delete',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -1501,44 +1561,45 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     );
   }
 
-  // ── Milk Production Tab ───────────────────────────────────
-  Widget _buildMilkTab({required String yieldValue}) {
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Milk Production Tab
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  Widget _buildMilkTab() {
     // If real milk records exist, display them; otherwise display the rich history mockup
-    final List<Widget> milkRecordWidgets = [];
+    final List<Widget> records;
 
     if (_apiMilkRecords.isNotEmpty) {
-      for (int i = 0; i < _apiMilkRecords.length; i++) {
-        final r = _apiMilkRecords[i] as Map<String, dynamic>;
+      records = _apiMilkRecords.map<Widget>((item) {
+        final r = item as Map<String, dynamic>;
         final date = r['record_date']?.toString() ?? 'Date';
         final qty = r['total_quantity'] ?? r['quantity'] ?? '0';
         final morning = r['morning_quantity'] ?? '0';
         final evening = r['evening_quantity'] ?? '0';
-
-        milkRecordWidgets.add(
-          _buildMilkRecordItem(
-            date,
-            '$qty Liters',
-            'AM: $morning L • PM: $evening L',
-          ),
+        return _buildMilkRecordItem(
+          date,
+          '$qty Liters',
+          'AM: $morning L • PM: $evening L',
         );
-        if (i < _apiMilkRecords.length - 1) {
-          milkRecordWidgets.add(const Divider(color: Color(0xFFF3F4F6), height: 16));
-        }
-      }
+      }).toList();
     } else {
-      milkRecordWidgets.addAll([
+      final parsedYield = double.tryParse(_yieldValue);
+      final eveningYield = parsedYield != null
+          ? (parsedYield - 17.0).toStringAsFixed(1)
+          : '17.2';
+      records = [
         _buildMilkRecordItem(
           'Today',
-          '$yieldValue Liters',
-          'AM: 17.0 L • PM: ${double.tryParse(yieldValue) != null ? (double.parse(yieldValue) - 17.0).toStringAsFixed(1) : "17.2"} L',
+          '$_yieldValue Liters',
+          'AM: 17.0 L • PM: $eveningYield L',
         ),
-        const Divider(color: Color(0xFFF3F4F6), height: 16),
-        _buildMilkRecordItem('Yesterday', '33.8 Liters', 'AM: 16.8 L • PM: 17.0 L'),
-        const Divider(color: Color(0xFFF3F4F6), height: 16),
-        _buildMilkRecordItem('2 days ago', '32.4 Liters', 'AM: 16.0 L • PM: 16.4 L'),
-        const Divider(color: Color(0xFFF3F4F6), height: 16),
-        _buildMilkRecordItem('3 days ago', '34.0 Liters', 'AM: 17.0 L • PM: 17.0 L'),
-      ]);
+        _buildMilkRecordItem(
+            'Yesterday', '33.8 Liters', 'AM: 16.8 L • PM: 17.0 L'),
+        _buildMilkRecordItem(
+            '2 days ago', '32.4 Liters', 'AM: 16.0 L • PM: 16.4 L'),
+        _buildMilkRecordItem(
+            '3 days ago', '34.0 Liters', 'AM: 17.0 L • PM: 17.0 L'),
+      ];
     }
 
     return Column(
@@ -1546,27 +1607,13 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       children: [
         _buildMilkStatsGrid(),
         const SizedBox(height: 14),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-          ),
+        _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Recent Milking History',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
+              _cardTitle('Recent Milking History', size: 15),
               const SizedBox(height: 10),
-              ...milkRecordWidgets,
+              ..._separated(records, 16),
             ],
           ),
         ),
@@ -1585,7 +1632,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 icon: Icons.opacity,
                 label: 'AVG FAT CONTENT',
                 value: '3.95 %',
-                valueColor: const Color(0xFF0C3823),
+                valueColor: _C.forest,
               ),
             ),
             const SizedBox(width: 12),
@@ -1614,7 +1661,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 icon: Icons.functions,
                 label: 'TOTAL LACTATION',
                 value: '4,820 L',
-                valueColor: const Color(0xFF0C3823),
+                valueColor: _C.forest,
               ),
             ),
           ],
@@ -1635,16 +1682,13 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F2937),
+                color: _C.text,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               sessions,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF6B7280),
-              ),
+              style: const TextStyle(fontSize: 11, color: _C.grey),
             ),
           ],
         ),
@@ -1653,63 +1697,60 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           style: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF0C3823),
+            color: _C.forest,
           ),
         ),
       ],
     );
   }
 
-  // ── Health Record Tab ─────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Health Record Tab
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Widget _buildHealthTab() {
     // If real vaccinations exist, display them; otherwise display the rich mockup
-    final List<Widget> vaccineWidgets = [];
+    final List<Widget> vaccineItems;
     if (_apiVaccinationRecords.isNotEmpty) {
-      for (int i = 0; i < _apiVaccinationRecords.length; i++) {
-        final v = _apiVaccinationRecords[i] as Map<String, dynamic>;
+      vaccineItems = _apiVaccinationRecords.map<Widget>((item) {
+        final v = item as Map<String, dynamic>;
         final title = v['vaccine_name']?.toString() ?? 'Vaccination';
         final date = v['vaccination_date']?.toString() ??
             v['scheduled_date']?.toString() ??
             'Date';
-        final isDone = (v['status'] ?? 'done').toString().toLowerCase() == 'done' ||
-            (v['status'] ?? '').toString().toLowerCase() == 'completed';
-
-        vaccineWidgets.add(_buildVaccineItem(title, date, isDone));
-        if (i < _apiVaccinationRecords.length - 1) {
-          vaccineWidgets.add(const Divider(color: Color(0xFFF3F4F6), height: 16));
-        }
-      }
+        final isDone =
+            (v['status'] ?? 'done').toString().toLowerCase() == 'done' ||
+                (v['status'] ?? '').toString().toLowerCase() == 'completed';
+        return _buildVaccineItem(title, date, isDone);
+      }).toList();
     } else {
-      vaccineWidgets.addAll([
+      vaccineItems = [
         _buildVaccineItem('Brucellosis Vaccine', 'Oct 10, 2023', true),
-        const Divider(color: Color(0xFFF3F4F6), height: 16),
         _buildVaccineItem('Anthrax Vaccine', 'Sep 15, 2023', true),
-        const Divider(color: Color(0xFFF3F4F6), height: 16),
         _buildVaccineItem('Foot and Mouth Disease (FMD)', 'Upcoming', false),
-      ]);
+      ];
     }
 
     // If real health logs exist, display them; otherwise display mockup
-    final List<Widget> healthWidgets = [];
+    final List<Widget> healthItems;
     if (_apiHealthRecords.isNotEmpty) {
-      for (int i = 0; i < _apiHealthRecords.length; i++) {
-        final h = _apiHealthRecords[i] as Map<String, dynamic>;
-        final date = h['checkup_date']?.toString() ?? h['created_at']?.toString() ?? 'Recent';
-        final title = h['diagnosis']?.toString() ??
-            h['condition']?.toString() ??
-            'Veterinary Health Assessment';
-        final notes = h['treatment']?.toString() ??
-            h['notes']?.toString() ??
-            'Routine veterinary examination and vitals checked.';
-        final vet = h['veterinarian']?.toString() ?? 'Dr. Amit Verma';
-
-        healthWidgets.add(_buildVetLogItem(date: date, title: title, notes: notes, vet: vet));
-        if (i < _apiHealthRecords.length - 1) {
-          healthWidgets.add(const Divider(color: Color(0xFFF3F4F6), height: 20));
-        }
-      }
+      healthItems = _apiHealthRecords.map<Widget>((item) {
+        final h = item as Map<String, dynamic>;
+        return _buildVetLogItem(
+          date: h['checkup_date']?.toString() ??
+              h['created_at']?.toString() ??
+              'Recent',
+          title: h['diagnosis']?.toString() ??
+              h['condition']?.toString() ??
+              'Veterinary Health Assessment',
+          notes: h['treatment']?.toString() ??
+              h['notes']?.toString() ??
+              'Routine veterinary examination and vitals checked.',
+          vet: h['veterinarian']?.toString() ?? 'Dr. Amit Verma',
+        );
+      }).toList();
     } else {
-      healthWidgets.addAll([
+      healthItems = [
         _buildVetLogItem(
           date: 'Oct 12, 2023',
           title: 'Routine Health Checkup',
@@ -1717,7 +1758,6 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               'Normal heart rate and respiration. Rumen contractions are strong and regular. Checked eyes and muzzle, all clean. Body condition score is stable at 3.75.',
           vet: 'Dr. Amit Verma',
         ),
-        const Divider(color: Color(0xFFF3F4F6), height: 20),
         _buildVetLogItem(
           date: 'Sep 04, 2023',
           title: 'Post-Calving Recovery Review',
@@ -1725,7 +1765,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               'Excellent postpartum recovery. Normal feed intake. No signs of calcium deficiency or ketosis.',
           vet: 'Dr. Amit Verma',
         ),
-      ]);
+      ];
     }
 
     return Column(
@@ -1733,52 +1773,24 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
       children: [
         _buildVitalsGrid(),
         const SizedBox(height: 14),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-          ),
+        _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Vaccination Status',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
+              _cardTitle('Vaccination Status', size: 15),
               const SizedBox(height: 14),
-              ...vaccineWidgets,
+              ..._separated(vaccineItems, 16),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-          ),
+        _card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Veterinary Consultation Log',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
+              _cardTitle('Veterinary Consultation Log', size: 15),
               const SizedBox(height: 14),
-              ...healthWidgets,
+              ..._separated(healthItems, 20),
             ],
           ),
         ),
@@ -1793,84 +1805,22 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         Row(
           children: [
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFEF3C7),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.thermostat,
-                          color: Color(0xFFD97706), size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('TEMP',
-                            style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF6B7280))),
-                        SizedBox(height: 2),
-                        Text('101.5 °F',
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1F2937))),
-                      ],
-                    ),
-                  ],
-                ),
+              child: _buildVitalCard(
+                icon: Icons.thermostat,
+                iconColor: const Color(0xFFD97706),
+                iconBg: const Color(0xFFFEF3C7),
+                label: 'TEMP',
+                value: '101.5 °F',
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFEE2E2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.favorite_border,
-                          color: Color(0xFFDC2626), size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('HEART RATE',
-                            style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF6B7280))),
-                        SizedBox(height: 2),
-                        Text('64 bpm',
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1F2937))),
-                      ],
-                    ),
-                  ],
-                ),
+              child: _buildVitalCard(
+                icon: Icons.favorite_border,
+                iconColor: _C.red,
+                iconBg: const Color(0xFFFEE2E2),
+                label: 'HEART RATE',
+                value: '64 bpm',
               ),
             ),
           ],
@@ -1879,84 +1829,23 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         Row(
           children: [
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE0E7FF),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.air_outlined,
-                          color: Color(0xFF4F46E5), size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('RESPIRATION',
-                            style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF6B7280))),
-                        SizedBox(height: 2),
-                        Text('22 / min',
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1F2937))),
-                      ],
-                    ),
-                  ],
-                ),
+              child: _buildVitalCard(
+                icon: Icons.air_outlined,
+                iconColor: const Color(0xFF4F46E5),
+                iconBg: const Color(0xFFE0E7FF),
+                label: 'RESPIRATION',
+                value: '22 / min',
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFD1FAE5),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.health_and_safety_outlined,
-                          color: Color(0xFF059669), size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
-                        Text('HEALTH SCORE',
-                            style: TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF6B7280))),
-                        SizedBox(height: 2),
-                        Text('88 / 100',
-                            style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF059669))),
-                      ],
-                    ),
-                  ],
-                ),
+              child: _buildVitalCard(
+                icon: Icons.health_and_safety_outlined,
+                iconColor: _C.emerald,
+                iconBg: _C.emeraldBg,
+                label: 'HEALTH SCORE',
+                value: '88 / 100',
+                valueColor: _C.emerald,
               ),
             ),
           ],
@@ -1965,7 +1854,55 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     );
   }
 
+  Widget _buildVitalCard({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
+    required String label,
+    required String value,
+    Color valueColor = _C.text,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: _cardDecoration(radius: 10),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
+            child: Icon(icon, color: iconColor, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  color: _C.grey,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.bold,
+                  color: valueColor,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildVaccineItem(String title, String date, bool isDone) {
+    final statusColor = isDone ? _C.emerald : _C.orange;
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -1977,23 +1914,20 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F2937),
+                color: _C.text,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               'Target Date: $date',
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF6B7280),
-              ),
+              style: const TextStyle(fontSize: 11, color: _C.grey),
             ),
           ],
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: isDone ? const Color(0xFFD1FAE5) : const Color(0xFFFFEDD5),
+            color: isDone ? _C.emeraldBg : _C.orangeBg,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -2002,7 +1936,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               Icon(
                 isDone ? Icons.check_circle : Icons.schedule,
                 size: 11,
-                color: isDone ? const Color(0xFF059669) : const Color(0xFFEA580C),
+                color: statusColor,
               ),
               const SizedBox(width: 3),
               Text(
@@ -2010,7 +1944,7 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.bold,
-                  color: isDone ? const Color(0xFF059669) : const Color(0xFFEA580C),
+                  color: statusColor,
                 ),
               ),
             ],
@@ -2037,15 +1971,12 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1F2937),
+                color: _C.text,
               ),
             ),
             Text(
               date,
-              style: const TextStyle(
-                fontSize: 11,
-                color: Color(0xFF9CA3AF),
-              ),
+              style: const TextStyle(fontSize: 11, color: _C.greyLight),
             ),
           ],
         ),
@@ -2054,22 +1985,21 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           notes,
           style: const TextStyle(
             fontSize: 11.5,
-            color: Color(0xFF4B5563),
+            color: _C.textSoft,
             height: 1.4,
           ),
         ),
         const SizedBox(height: 6),
         Row(
           children: [
-            const Icon(Icons.person_pin_outlined,
-                size: 12, color: Color(0xFF6B7280)),
+            const Icon(Icons.person_pin_outlined, size: 12, color: _C.grey),
             const SizedBox(width: 4),
             Text(
               vet,
               style: const TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF4B5563),
+                color: _C.textSoft,
               ),
             ),
           ],
