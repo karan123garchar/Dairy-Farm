@@ -440,13 +440,6 @@ class _FarmGalleryScreenState extends State<FarmGalleryScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-            tooltip: 'Refresh',
-            onPressed: _initData,
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _pickAndUploadPhoto,
@@ -487,11 +480,6 @@ class _FarmGalleryScreenState extends State<FarmGalleryScreen> {
                       color: _textDark,
                     ),
                   ),
-                  if (_photos.isNotEmpty)
-                    Text(
-                      'Tap to view / delete',
-                      style: TextStyle(fontSize: 12, color: _textGrey),
-                    ),
                 ],
               ),
               const SizedBox(height: 12),
