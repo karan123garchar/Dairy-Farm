@@ -207,7 +207,9 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
           (map['date_of_birth'] != null
               ? 'DOB: ${map['date_of_birth']}'
               : '4.2 Yrs');
-      _yieldValue = (w != null && w.isNotEmpty) ? w : '34.2';
+      final y = (map['today_yield'] ?? map['daily_yield'] ?? map['milk_yield'])
+          ?.toString();
+      _yieldValue = (y != null && y.isNotEmpty) ? y : '34.2';
 
       _location = map['farm'] is Map
           ? (map['farm']['name']?.toString() ?? _defaultLocation)
@@ -225,12 +227,14 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
         _yieldValue =
             a.todayYield.toString().replaceAll(RegExp(r'[^0-9.]'), '');
         if (_yieldValue.isEmpty) _yieldValue = '34.2';
-        _weight = '$_yieldValue Kg';
+        _weight = '685 Kg';
         _location = a.location.toString();
 
         if (a.rawData is Map) {
           final raw = Map<String, dynamic>.from(a.rawData as Map);
           _animalId = _toInt(raw['id']);
+          final rw = raw['weight']?.toString();
+          if (rw != null && rw.isNotEmpty) _weight = '$rw Kg';
           _heroImage = extractPhotoUrl(raw);
         } else {
           _heroImage = '';
@@ -372,10 +376,16 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
   }
 
   Future<void> _pickAndUploadPhoto() async {
+    if (_animalId == null) {
+      _showSnack('Cannot upload photo: animal ID is missing.',
+          background: _C.red);
+      return;
+    }
+
     final picker = ImagePicker();
     final XFile? picked =
         await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (picked == null || _animalId == null || !mounted) return;
+    if (picked == null || !mounted) return;
 
     // Show caption dialog
     String caption = '';
@@ -474,6 +484,9 @@ class _AnimalDetailScreenState extends State<AnimalDetailScreen> {
     if (res['success'] == true) {
       _showSnack('Animal deleted successfully.');
       Navigator.pop(context, true);
+    } else {
+      _showSnack(res['message'] ?? 'Failed to delete animal.',
+          background: _C.red);
     }
   }
 
