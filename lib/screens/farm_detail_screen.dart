@@ -53,30 +53,24 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
       vsync: this,
       duration: const Duration(milliseconds: 700),
     );
-    _fadeAnim =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut);
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _animController.forward();
 
     // Pre-fill controllers
     final f = widget.farm;
-    _farmNameCtrl =
-        TextEditingController(text: f['name']?.toString() ?? '');
-    _ownerNameCtrl =
-        TextEditingController(text: f['owner_name']?.toString() ?? '');
-    _phoneCtrl =
-        TextEditingController(text: f['phone']?.toString() ?? '');
-    _emailCtrl =
-        TextEditingController(text: f['email']?.toString() ?? '');
-    _addressCtrl =
-        TextEditingController(text: f['address']?.toString() ?? '');
-    _cityCtrl =
-        TextEditingController(text: f['city']?.toString() ?? '');
-    _stateCtrl =
-        TextEditingController(text: f['state']?.toString() ?? '');
-    _pincodeCtrl =
-        TextEditingController(text: f['pincode']?.toString() ?? '');
-    _descriptionCtrl =
-        TextEditingController(text: f['description']?.toString() ?? '');
+    _farmNameCtrl = TextEditingController(text: f['name']?.toString() ?? '');
+    _ownerNameCtrl = TextEditingController(
+      text: f['owner_name']?.toString() ?? '',
+    );
+    _phoneCtrl = TextEditingController(text: f['phone']?.toString() ?? '');
+    _emailCtrl = TextEditingController(text: f['email']?.toString() ?? '');
+    _addressCtrl = TextEditingController(text: f['address']?.toString() ?? '');
+    _cityCtrl = TextEditingController(text: f['city']?.toString() ?? '');
+    _stateCtrl = TextEditingController(text: f['state']?.toString() ?? '');
+    _pincodeCtrl = TextEditingController(text: f['pincode']?.toString() ?? '');
+    _descriptionCtrl = TextEditingController(
+      text: f['description']?.toString() ?? '',
+    );
 
     _loadFarmAnimals();
     _loadFarmGallery();
@@ -108,7 +102,6 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     }
   }
 
-
   // ── Farm Gallery Helpers ──────────────────────────────────────────────────
 
   Future<void> _loadFarmGallery() async {
@@ -127,8 +120,12 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
       ]);
       if (mounted) {
         setState(() {
-          _farmGallery = (results[0]['data'] is List) ? results[0]['data'] as List<dynamic> : [];
-          _farmAnimalGallery = (results[1]['data'] is List) ? results[1]['data'] as List<dynamic> : [];
+          _farmGallery = (results[0]['data'] is List)
+              ? results[0]['data'] as List<dynamic>
+              : [];
+          _farmAnimalGallery = (results[1]['data'] is List)
+              ? results[1]['data'] as List<dynamic>
+              : [];
           _loadingFarmGallery = false;
           _loadingAnimalGallery = false;
         });
@@ -150,7 +147,10 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     if (farmId == null) return;
 
     final picker = ImagePicker();
-    final XFile? picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    final XFile? picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
     if (picked == null || !mounted) return;
 
     String caption = '';
@@ -160,7 +160,10 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Add Caption', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Add Caption',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         content: TextField(
           controller: captionCtrl,
           decoration: InputDecoration(
@@ -169,7 +172,10 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF43E97B),
@@ -188,7 +194,10 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     if (confirmed != true || !mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Uploading photo...'), duration: Duration(seconds: 2)),
+      const SnackBar(
+        content: Text('Uploading photo...'),
+        duration: Duration(seconds: 2),
+      ),
     );
 
     final bytes = await picked.readAsBytes();
@@ -202,12 +211,18 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     if (!mounted) return;
     if (res['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Photo uploaded!'), backgroundColor: Color(0xFF16A34A)),
+        const SnackBar(
+          content: Text('Photo uploaded!'),
+          backgroundColor: Color(0xFF16A34A),
+        ),
       );
       _loadFarmGallery();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'] ?? 'Upload failed.'), backgroundColor: const Color(0xFFE53E3E)),
+        SnackBar(
+          content: Text(res['message'] ?? 'Upload failed.'),
+          backgroundColor: const Color(0xFFE53E3E),
+        ),
       );
     }
   }
@@ -218,12 +233,21 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete Photo', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Delete Photo',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         content: const Text('Are you sure you want to delete this photo?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE53E3E), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE53E3E),
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -235,17 +259,27 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     if (!mounted) return;
     if (res['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Photo deleted.'), backgroundColor: Color(0xFF16A34A)),
+        const SnackBar(
+          content: Text('Photo deleted.'),
+          backgroundColor: Color(0xFF16A34A),
+        ),
       );
       _loadFarmGallery();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(res['message'] ?? 'Delete failed.'), backgroundColor: const Color(0xFFE53E3E)),
+        SnackBar(
+          content: Text(res['message'] ?? 'Delete failed.'),
+          backgroundColor: const Color(0xFFE53E3E),
+        ),
       );
     }
   }
 
-  void _showFarmPhotoViewer(Map<String, dynamic> photo, int photoId, {bool allowDelete = true}) {
+  void _showFarmPhotoViewer(
+    Map<String, dynamic> photo,
+    int photoId, {
+    bool allowDelete = true,
+  }) {
     final imageUrl = photo['image_url']?.toString() ?? '';
     final caption = photo['caption']?.toString() ?? '';
     showDialog(
@@ -261,10 +295,20 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                   minScale: 0.8,
                   maxScale: 4.0,
                   child: imageUrl.isNotEmpty
-                      ? Image.network(imageUrl, fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.broken_image, color: Colors.white30, size: 80))
-                      : const Icon(Icons.image_not_supported, color: Colors.white30, size: 80),
+                      ? Image.network(
+                          imageUrl,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.broken_image,
+                            color: Colors.white30,
+                            size: 80,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.image_not_supported,
+                          color: Colors.white30,
+                          size: 80,
+                        ),
                 ),
               ),
               Positioned(
@@ -275,11 +319,24 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (caption.isNotEmpty)
-                      Expanded(child: Text(caption, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)))
+                      Expanded(
+                        child: Text(
+                          caption,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      )
                     else
                       const SizedBox.shrink(),
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                       onPressed: () => Navigator.pop(ctx),
                     ),
                   ],
@@ -295,16 +352,30 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                       _deleteFarmPhoto(photoId);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFE53E3E).withValues(alpha: 0.85),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Row(
                         children: [
-                          Icon(Icons.delete_outline, color: Colors.white, size: 18),
+                          Icon(
+                            Icons.delete_outline,
+                            color: Colors.white,
+                            size: 18,
+                          ),
                           SizedBox(width: 6),
-                          Text('Delete', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                          Text(
+                            'Delete',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -357,8 +428,10 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
 
     if (result['success'] == true) {
       setState(() => _isEditing = false);
-      _showSnackBar(result['message'] ?? 'Farm updated successfully!',
-          isError: false);
+      _showSnackBar(
+        result['message'] ?? 'Farm updated successfully!',
+        isError: false,
+      );
       // Return updated data to caller
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) Navigator.of(context).pop(result['data']);
@@ -394,15 +467,15 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
             ),
             const SizedBox(width: 10),
             Expanded(
-                child: Text(message,
-                    style: const TextStyle(color: Colors.white))),
+              child: Text(message, style: const TextStyle(color: Colors.white)),
+            ),
           ],
         ),
-        backgroundColor:
-            isError ? const Color(0xFFE53E3E) : const Color(0xFF38A169),
+        backgroundColor: isError
+            ? const Color(0xFFE53E3E)
+            : const Color(0xFF38A169),
         behavior: SnackBarBehavior.floating,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 3),
       ),
@@ -425,11 +498,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0F0F1A),
-              Color(0xFF0D1F0D),
-              Color(0xFF0F1E1A),
-            ],
+            colors: [Color(0xFF0F0F1A), Color(0xFF0D1F0D), Color(0xFF0F1E1A)],
           ),
         ),
         child: SafeArea(
@@ -440,7 +509,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                 // ── Top Bar ──
                 Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 24, vertical: 20),
+                    horizontal: 24,
+                    vertical: 20,
+                  ),
                   child: Row(
                     children: [
                       GestureDetector(
@@ -452,13 +523,14 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                             color: Colors.white.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                                color:
-                                    Colors.white.withValues(alpha: 0.08)),
+                              color: Colors.white.withValues(alpha: 0.08),
+                            ),
                           ),
                           child: const Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              color: Colors.white70,
-                              size: 18),
+                            Icons.arrow_back_ios_new_rounded,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -478,26 +550,31 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                           onTap: () => setState(() => _isEditing = true),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [
-                                  Color(0xFF667EEA),
-                                  Color(0xFF764BA2)
-                                ],
+                                colors: [Color(0xFF667EEA), Color(0xFF764BA2)],
                               ),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Row(
                               children: [
-                                Icon(Icons.edit_outlined,
-                                    color: Colors.white, size: 16),
+                                Icon(
+                                  Icons.edit_outlined,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
                                 SizedBox(width: 6),
-                                Text('Edit',
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600)),
+                                Text(
+                                  'Edit',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
@@ -512,11 +589,14 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                               color: Colors.white.withValues(alpha: 0.06),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                  color:
-                                      Colors.white.withValues(alpha: 0.08)),
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
                             ),
-                            child: const Icon(Icons.close_rounded,
-                                color: Color(0xFFFC8181), size: 20),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              color: Color(0xFFFC8181),
+                              size: 20,
+                            ),
                           ),
                         ),
                     ],
@@ -535,21 +615,21 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(
-                                vertical: 28, horizontal: 20),
+                              vertical: 28,
+                              horizontal: 20,
+                            ),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [
-                                  Color(0xFF43E97B),
-                                  Color(0xFF38F9D7)
-                                ],
+                                colors: [Color(0xFF43E97B), Color(0xFF38F9D7)],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
                               borderRadius: BorderRadius.circular(24),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF43E97B)
-                                      .withValues(alpha: 0.35),
+                                  color: const Color(
+                                    0xFF43E97B,
+                                  ).withValues(alpha: 0.35),
                                   blurRadius: 28,
                                   offset: const Offset(0, 10),
                                 ),
@@ -561,20 +641,24 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                   width: 64,
                                   height: 64,
                                   decoration: BoxDecoration(
-                                    color:
-                                        Colors.white.withValues(alpha: 0.2),
+                                    color: Colors.white.withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.3),
-                                        width: 2),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.3,
+                                      ),
+                                      width: 2,
+                                    ),
                                   ),
                                   child: Center(
-                                    child: Text(initials,
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.bold)),
+                                    child: Text(
+                                      initials,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 16),
@@ -583,34 +667,45 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(name,
-                                          style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w700)),
+                                      Text(
+                                        name,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                                       const SizedBox(height: 4),
                                       Text(
-                                          'ID #$farmId',
-                                          style: TextStyle(
-                                              color: Colors.white
-                                                  .withValues(alpha: 0.75),
-                                              fontSize: 13)),
+                                        'ID #$farmId',
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.75,
+                                          ),
+                                          fontSize: 13,
+                                        ),
+                                      ),
                                       const SizedBox(height: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 4),
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
                                         decoration: BoxDecoration(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.2),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.2,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         child: Text(
                                           status ? 'Active' : 'Inactive',
                                           style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600),
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -636,8 +731,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                       onTap: () async {
                                         await Navigator.of(context).push(
                                           MaterialPageRoute(
-                                            builder: (_) =>
-                                                AnimalListScreen(farm: widget.farm),
+                                            builder: (_) => AnimalListScreen(
+                                              farm: widget.farm,
+                                            ),
                                           ),
                                         );
                                         _loadFarmAnimals();
@@ -654,37 +750,41 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                   const SizedBox(width: 12),
                                   GestureDetector(
                                     onTap: () async {
-                                      final added =
-                                          await Navigator.of(context).push(
-                                        MaterialPageRoute(
-                                          builder: (_) =>
-                                              AnimalRegisterScreen(
-                                            preselectedFarm: widget.farm,
-                                          ),
-                                        ),
-                                      );
+                                      final added = await Navigator.of(context)
+                                          .push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  AnimalRegisterScreen(
+                                                    preselectedFarm:
+                                                        widget.farm,
+                                                  ),
+                                            ),
+                                          );
                                       if (added != null) {
                                         _loadFarmAnimals();
                                       }
                                     },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 5),
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
                                       decoration: BoxDecoration(
                                         gradient: const LinearGradient(
                                           colors: [
                                             Color(0xFF43E97B),
-                                            Color(0xFF38F9D7)
+                                            Color(0xFF38F9D7),
                                           ],
                                         ),
-                                        borderRadius:
-                                            BorderRadius.circular(8),
+                                        borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Row(
                                         children: [
-                                          Icon(Icons.add_rounded,
-                                              color: Color(0xFF0F1E1A),
-                                              size: 16),
+                                          Icon(
+                                            Icons.add_rounded,
+                                            color: Color(0xFF0F1E1A),
+                                            size: 16,
+                                          ),
                                           SizedBox(width: 4),
                                           Text(
                                             'Add Animal',
@@ -742,28 +842,34 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                     onTap: _pickAndUploadFarmPhoto,
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 10, vertical: 5),
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
                                       decoration: BoxDecoration(
                                         gradient: const LinearGradient(
                                           colors: [
                                             Color(0xFF43E97B),
-                                            Color(0xFF38F9D7)
+                                            Color(0xFF38F9D7),
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: const Row(
                                         children: [
-                                          Icon(Icons.add_a_photo_outlined,
-                                              color: Color(0xFF0F1E1A),
-                                              size: 15),
+                                          Icon(
+                                            Icons.add_a_photo_outlined,
+                                            color: Color(0xFF0F1E1A),
+                                            size: 15,
+                                          ),
                                           SizedBox(width: 4),
-                                          Text('Add Photo',
-                                              style: TextStyle(
-                                                  color: Color(0xFF0F1E1A),
-                                                  fontSize: 12,
-                                                  fontWeight:
-                                                      FontWeight.w700)),
+                                          Text(
+                                            'Add Photo',
+                                            style: TextStyle(
+                                              color: Color(0xFF0F1E1A),
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     ),
@@ -787,7 +893,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
 
                           // ── Farm Info Section ──
                           _sectionHeader(
-                              '🌾 Farm Information', const Color(0xFF43E97B)),
+                            '🌾 Farm Information',
+                            const Color(0xFF43E97B),
+                          ),
                           const SizedBox(height: 12),
                           _buildCard([
                             _buildField(
@@ -795,10 +903,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                               label: 'Farm Name',
                               icon: Icons.store_outlined,
                               enabled: _isEditing,
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty
-                                      ? 'Required'
-                                      : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             _buildField(
@@ -813,7 +920,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
 
                           // ── Owner Section ──
                           _sectionHeader(
-                              '👤 Owner Details', const Color(0xFF667EEA)),
+                            '👤 Owner Details',
+                            const Color(0xFF667EEA),
+                          ),
                           const SizedBox(height: 12),
                           _buildCard([
                             _buildField(
@@ -821,10 +930,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                               label: 'Owner Name',
                               icon: Icons.person_outline_rounded,
                               enabled: _isEditing,
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty
-                                      ? 'Required'
-                                      : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             _buildField(
@@ -855,8 +963,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                               validator: (v) {
                                 if (_isEditing &&
                                     (v == null ||
-                                        !RegExp(r'^[\w.-]+@[\w.-]+\.\w+$')
-                                            .hasMatch(v))) {
+                                        !RegExp(
+                                          r'^[\w.-]+@[\w.-]+\.\w+$',
+                                        ).hasMatch(v))) {
                                   return 'Enter valid email';
                                 }
                                 return null;
@@ -867,7 +976,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
 
                           // ── Location Section ──
                           _sectionHeader(
-                              '📍 Location', const Color(0xFFED8936)),
+                            '📍 Location',
+                            const Color(0xFFED8936),
+                          ),
                           const SizedBox(height: 12),
                           _buildCard([
                             _buildField(
@@ -876,10 +987,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                               icon: Icons.location_on_outlined,
                               enabled: _isEditing,
                               maxLines: 2,
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty
-                                      ? 'Required'
-                                      : null,
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
                             ),
                             const SizedBox(height: 14),
                             Row(
@@ -892,8 +1002,8 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                     enabled: _isEditing,
                                     validator: (v) =>
                                         v == null || v.trim().isEmpty
-                                            ? 'Required'
-                                            : null,
+                                        ? 'Required'
+                                        : null,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -905,8 +1015,8 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                     enabled: _isEditing,
                                     validator: (v) =>
                                         v == null || v.trim().isEmpty
-                                            ? 'Required'
-                                            : null,
+                                        ? 'Required'
+                                        : null,
                                   ),
                                 ),
                               ],
@@ -945,8 +1055,8 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                   shadowColor: Colors.transparent,
                                   padding: EdgeInsets.zero,
                                   shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(16)),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
                                 ),
                                 child: Ink(
                                   decoration: BoxDecoration(
@@ -958,9 +1068,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                               Color(0xFF38F9D7),
                                             ],
                                           ),
-                                    color: _isLoading
-                                        ? Colors.white12
-                                        : null,
+                                    color: _isLoading ? Colors.white12 : null,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Container(
@@ -970,23 +1078,28 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                             width: 22,
                                             height: 22,
                                             child: CircularProgressIndicator(
-                                                color: Colors.white,
-                                                strokeWidth: 2.5),
+                                              color: Colors.white,
+                                              strokeWidth: 2.5,
+                                            ),
                                           )
                                         : const Row(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,
                                             children: [
-                                              Icon(Icons.save_rounded,
-                                                  color: Colors.white,
-                                                  size: 20),
+                                              Icon(
+                                                Icons.save_rounded,
+                                                color: Colors.white,
+                                                size: 20,
+                                              ),
                                               SizedBox(width: 8),
-                                              Text('Save Changes',
-                                                  style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          FontWeight.w600)),
+                                              Text(
+                                                'Save Changes',
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
                                             ],
                                           ),
                                   ),
@@ -1031,7 +1144,11 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
         subtitle: 'Photos uploaded to animals in this farm will appear here.',
       );
     }
-    return _buildPhotoGrid(_farmAnimalGallery, allowDelete: false, showAnimalBadge: true);
+    return _buildPhotoGrid(
+      _farmAnimalGallery,
+      allowDelete: false,
+      showAnimalBadge: true,
+    );
   }
 
   Widget _buildGalleryLoadingBox() {
@@ -1046,12 +1163,18 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
       child: const SizedBox(
         width: 24,
         height: 24,
-        child: CircularProgressIndicator(color: Color(0xFF43E97B), strokeWidth: 2),
+        child: CircularProgressIndicator(
+          color: Color(0xFF43E97B),
+          strokeWidth: 2,
+        ),
       ),
     );
   }
 
-  Widget _buildGalleryEmptyBox({required String title, required String subtitle}) {
+  Widget _buildGalleryEmptyBox({
+    required String title,
+    required String subtitle,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
@@ -1068,16 +1191,29 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
               color: const Color(0xFF43E97B).withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.photo_library_outlined, color: Color(0xFF43E97B), size: 26),
+            child: const Icon(
+              Icons.photo_library_outlined,
+              color: Color(0xFF43E97B),
+              size: 26,
+            ),
           ),
           const SizedBox(height: 10),
-          Text(title,
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 4),
           Text(
             subtitle,
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.45),
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -1112,11 +1248,14 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
           final a = photo['animal'] as Map;
           final tag = a['tag_number']?.toString() ?? '';
           final name = a['name']?.toString() ?? '';
-          animalLabel = tag.isNotEmpty ? (name.isNotEmpty ? '$tag • $name' : tag) : name;
+          animalLabel = tag.isNotEmpty
+              ? (name.isNotEmpty ? '$tag • $name' : tag)
+              : name;
         }
 
         return GestureDetector(
-          onTap: () => _showFarmPhotoViewer(photo, photoId, allowDelete: allowDelete),
+          onTap: () =>
+              _showFarmPhotoViewer(photo, photoId, allowDelete: allowDelete),
           child: Container(
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.06),
@@ -1140,17 +1279,28 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                     child: const SizedBox(
                                       width: 20,
                                       height: 20,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF43E97B)),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Color(0xFF43E97B),
+                                      ),
                                     ),
                                   ),
                             errorBuilder: (_, __, ___) => Container(
                               color: Colors.white.withValues(alpha: 0.04),
-                              child: const Icon(Icons.broken_image_outlined, size: 32, color: Colors.white30),
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                size: 32,
+                                color: Colors.white30,
+                              ),
                             ),
                           )
                         : Container(
                             color: Colors.white.withValues(alpha: 0.04),
-                            child: const Icon(Icons.image_outlined, size: 32, color: Colors.white30),
+                            child: const Icon(
+                              Icons.image_outlined,
+                              size: 32,
+                              color: Colors.white30,
+                            ),
                           ),
                   ),
                   Positioned.fill(
@@ -1159,7 +1309,10 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.6)],
+                          colors: [
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.6),
+                          ],
                           stops: const [0.55, 1.0],
                         ),
                       ),
@@ -1170,14 +1323,21 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                       top: 6,
                       left: 6,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           animalLabel,
-                          style: const TextStyle(color: Color(0xFF43E97B), fontSize: 9, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            color: Color(0xFF43E97B),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -1193,7 +1353,11 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                             color: Colors.black.withValues(alpha: 0.55),
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.delete_outline, color: Colors.white, size: 14),
+                          child: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.white,
+                            size: 14,
+                          ),
                         ),
                       ),
                     ),
@@ -1210,7 +1374,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                           color: Colors.white,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          shadows: [Shadow(color: Colors.black45, blurRadius: 2)],
+                          shadows: [
+                            Shadow(color: Colors.black45, blurRadius: 2),
+                          ],
                         ),
                       ),
                     ),
@@ -1238,7 +1404,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
           width: 24,
           height: 24,
           child: CircularProgressIndicator(
-              color: Color(0xFF43E97B), strokeWidth: 2),
+            color: Color(0xFF43E97B),
+            strokeWidth: 2,
+          ),
         ),
       );
     }
@@ -1260,8 +1428,11 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                 color: const Color(0xFF43E97B).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.pets_rounded,
-                  color: Color(0xFF43E97B), size: 26),
+              child: const Icon(
+                Icons.pets_rounded,
+                color: Color(0xFF43E97B),
+                size: 26,
+              ),
             ),
             const SizedBox(height: 10),
             const Text(
@@ -1295,7 +1466,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 16, vertical: 8),
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [Color(0xFF43E97B), Color(0xFF38F9D7)],
@@ -1305,8 +1478,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.add_rounded,
-                        color: Color(0xFF0F1E1A), size: 16),
+                    Icon(Icons.add_rounded, color: Color(0xFF0F1E1A), size: 16),
                     SizedBox(width: 4),
                     Text(
                       'Add First Animal',
@@ -1354,14 +1526,12 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
 
             return Column(
               children: [
-                if (idx > 0)
-                  const Divider(color: Colors.white10, height: 1),
+                if (idx > 0) const Divider(color: Colors.white10, height: 1),
                 InkWell(
                   onTap: () async {
                     final changed = await Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) =>
-                            AnimalDetailScreen(animal: animal),
+                        builder: (_) => AnimalDetailScreen(animal: animal),
                       ),
                     );
                     if (changed == true) {
@@ -1371,7 +1541,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                   borderRadius: BorderRadius.circular(18),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     child: Row(
                       children: [
                         Container(
@@ -1379,10 +1551,12 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                           height: 40,
                           decoration: BoxDecoration(
                             color: isFemale
-                                ? const Color(0xFFFF6584)
-                                    .withValues(alpha: 0.15)
-                                : const Color(0xFF4D96FF)
-                                    .withValues(alpha: 0.15),
+                                ? const Color(
+                                    0xFFFF6584,
+                                  ).withValues(alpha: 0.15)
+                                : const Color(
+                                    0xFF4D96FF,
+                                  ).withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Icon(
@@ -1429,8 +1603,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                                     ? '$animalType ($breed)'
                                     : animalType,
                                 style: TextStyle(
-                                  color:
-                                      Colors.white.withValues(alpha: 0.5),
+                                  color: Colors.white.withValues(alpha: 0.5),
                                   fontSize: 11,
                                 ),
                               ),
@@ -1439,13 +1612,17 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: status == 'active'
-                                ? const Color(0xFF43E97B)
-                                    .withValues(alpha: 0.15)
-                                : const Color(0xFFED8936)
-                                    .withValues(alpha: 0.15),
+                                ? const Color(
+                                    0xFF43E97B,
+                                  ).withValues(alpha: 0.15)
+                                : const Color(
+                                    0xFFED8936,
+                                  ).withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -1478,8 +1655,7 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
               onTap: () async {
                 await Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) =>
-                        AnimalListScreen(farm: widget.farm),
+                    builder: (_) => AnimalListScreen(farm: widget.farm),
                   ),
                 );
                 _loadFarmAnimals();
@@ -1502,8 +1678,11 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
                       ),
                     ),
                     const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_rounded,
-                        color: Color(0xFF43E97B), size: 14),
+                    const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Color(0xFF43E97B),
+                      size: 14,
+                    ),
                   ],
                 ),
               ),
@@ -1519,16 +1698,22 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     return Row(
       children: [
         Container(
-            width: 4,
-            height: 18,
-            decoration: BoxDecoration(
-                color: color, borderRadius: BorderRadius.circular(2))),
+          width: 4,
+          height: 18,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
         const SizedBox(width: 10),
-        Text(title,
-            style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600)),
+        Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ],
     );
   }
@@ -1543,7 +1728,9 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
         border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
       ),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: children),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: children,
+      ),
     );
   }
 
@@ -1561,13 +1748,16 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: TextStyle(
-                color: enabled
-                    ? Colors.white70
-                    : Colors.white.withValues(alpha: 0.35),
-                fontSize: 11,
-                fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: TextStyle(
+            color: enabled
+                ? Colors.white70
+                : Colors.white.withValues(alpha: 0.35),
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
         const SizedBox(height: 6),
         TextFormField(
           controller: controller,
@@ -1577,44 +1767,56 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
           maxLines: maxLines,
           validator: validator,
           style: TextStyle(
-              color: enabled ? Colors.white : Colors.white.withValues(alpha: 0.6),
-              fontSize: 14),
+            color: enabled ? Colors.white : Colors.white.withValues(alpha: 0.6),
+            fontSize: 14,
+          ),
           decoration: InputDecoration(
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 4),
-              child: Icon(icon,
-                  color: enabled
-                      ? const Color(0xFF43E97B)
-                      : Colors.white.withValues(alpha: 0.25),
-                  size: 18),
+              child: Icon(
+                icon,
+                color: enabled
+                    ? const Color(0xFF43E97B)
+                    : Colors.white.withValues(alpha: 0.25),
+                size: 18,
+              ),
             ),
-            prefixIconConstraints:
-                const BoxConstraints(minWidth: 40, minHeight: 40),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 40,
+              minHeight: 40,
+            ),
             filled: true,
             fillColor: enabled
                 ? Colors.white.withValues(alpha: 0.05)
                 : Colors.white.withValues(alpha: 0.02),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide:
-                  BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide:
-                  BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide:
-                  BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.05),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide:
-                  const BorderSide(color: Color(0xFF43E97B), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFF43E97B),
+                width: 1.5,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
@@ -1622,11 +1824,12 @@ class _FarmDetailScreenState extends State<FarmDetailScreen>
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(11),
-              borderSide:
-                  const BorderSide(color: Color(0xFFE53E3E), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFFE53E3E),
+                width: 1.5,
+              ),
             ),
-            errorStyle:
-                const TextStyle(color: Color(0xFFFC8181), fontSize: 11),
+            errorStyle: const TextStyle(color: Color(0xFFFC8181), fontSize: 11),
           ),
         ),
       ],
