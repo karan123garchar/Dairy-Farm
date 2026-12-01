@@ -1,460 +1,714 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
-import 'animal_types_breeds_screen.dart';
 
-// ── Colors ──
-const Color _green = Color(0xFF43E97B);
-const Color _teal = Color(0xFF38F9D7);
-const Color _purple = Color(0xFF667EEA);
-const Color _orange = Color(0xFFED8936);
-const Color _red = Color(0xFFE53E3E);
-const Color _successGreen = Color(0xFF38A169);
-const Color _errorText = Color(0xFFFC8181);
+class AnimalTypesBreedsScreen extends StatefulWidget {
+  final int initialTabIndex;
 
-const Color _pageBg = Color(0xFF0F0F1A);
-const Color _darkGreenBg = Color(0xFF0D1F0D);
-const Color _tealBg = Color(0xFF0F1E1A);
-const Color _panel = Color(0xFF1A1A2E);
-const Color _dialogBg = Color(0xFF16213E);
-
-// ── Shared styles ──
-const TextStyle _labelStyle = TextStyle(
-  color: Colors.white70,
-  fontSize: 11,
-  fontWeight: FontWeight.w500,
-);
-const TextInputType _decimalKeyboard =
-    TextInputType.numberWithOptions(decimal: true);
-
-Color _white(double alpha) => Colors.white.withValues(alpha: alpha);
-
-class AnimalRegisterScreen extends StatefulWidget {
-  final Map<String, dynamic>? preselectedFarm;
-
-  const AnimalRegisterScreen({super.key, this.preselectedFarm});
+  const AnimalTypesBreedsScreen({super.key, this.initialTabIndex = 0});
 
   @override
-  State<AnimalRegisterScreen> createState() => _AnimalRegisterScreenState();
+  State<AnimalTypesBreedsScreen> createState() =>
+      _AnimalTypesBreedsScreenState();
 }
 
-class _AnimalRegisterScreenState extends State<AnimalRegisterScreen>
+class _AnimalTypesBreedsScreenState extends State<AnimalTypesBreedsScreen>
     with SingleTickerProviderStateMixin {
-  // Fallbacks used when the API returns nothing.
-  static const List<Map<String, Object>> _defaultAnimalTypes = [
-    {'id': 1, 'name': 'Cow'},
-    {'id': 2, 'name': 'Buffalo'},
-    {'id': 3, 'name': 'Goat'},
-    {'id': 4, 'name': 'Sheep'},
-  ];
-  static const List<Map<String, Object>> _defaultBreeds = [
-    {'id': 1, 'animal_type_id': 1, 'name': 'Gir'},
-    {'id': 2, 'animal_type_id': 1, 'name': 'Kankrej'},
-    {'id': 3, 'animal_type_id': 1, 'name': 'Holstein Friesian (HF)'},
-    {'id': 4, 'animal_type_id': 1, 'name': 'Jersey'},
-    {'id': 5, 'animal_type_id': 2, 'name': 'Murrah'},
-    {'id': 6, 'animal_type_id': 2, 'name': 'Jaffarabadi'},
-    {'id': 7, 'animal_type_id': 2, 'name': 'Mehsana'},
-  ];
+  // ── Colors ──────────────────────────────────────────────
+  static const Color _primaryGreen = Color(0xFF0C3823);
+  static const Color _accentGreen = Color(0xFF2D6A4F);
+  static const Color _bg = Color(0xFFEFF6F1);
+  static const Color _border = Color(0xFFE5E7EB);
 
-  // Fallbacks used when loading throws.
-  static const List<Map<String, Object>> _errorAnimalTypes = [
-    {'id': 1, 'name': 'Cow'},
-    {'id': 2, 'name': 'Buffalo'},
-  ];
-  static const List<Map<String, Object>> _errorBreeds = [
-    {'id': 1, 'animal_type_id': 1, 'name': 'Gir'},
-    {'id': 2, 'animal_type_id': 1, 'name': 'Kankrej'},
-  ];
+  static const Color _textDark = Color(0xFF111827);
+  static const Color _textLabel = Color(0xFF374151);
+  static const Color _textBody = Color(0xFF4B5563);
+  static const Color _textMuted = Color(0xFF6B7280);
+  static const Color _textHint = Color(0xFF9CA3AF);
+  static const Color _fieldFill = Color(0xFFF9FAFB);
+  static const Color _red = Color(0xFFDC2626);
+  static const Color _greenSoft = Color(0xFFDCFCE7);
+  static const Color _greenStrong = Color(0xFF15803D);
+  static const Color _blueSoft = Color(0xFFE0F2FE);
+  static const Color _blueStrong = Color(0xFF0284C7);
+  static const Color _greySoft = Color(0xFFF3F4F6);
 
-  final _formKey = GlobalKey<FormState>();
+  // ── Shared text styles ──────────────────────────────────
+  static const TextStyle _labelStyle = TextStyle(
+    color: _textLabel,
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
+  static const TextStyle _cardTitleStyle = TextStyle(
+    color: _textDark,
+    fontSize: 15.5,
+    fontWeight: FontWeight.w700,
+  );
+  static const TextStyle _emptyTitleStyle = TextStyle(
+    color: _textBody,
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
 
-  late AnimationController _animController;
-  late Animation<double> _fadeAnim;
+  late TabController _tabController;
 
-  // Controllers
-  final _tagNumberCtrl = TextEditingController();
-  final _nameCtrl = TextEditingController();
-  final _priceCtrl = TextEditingController();
-  final _colorCtrl = TextEditingController();
-  final _weightCtrl = TextEditingController();
-  final _notesCtrl = TextEditingController();
-
-  // Selection states
-  int? _selectedFarmId;
-  String? _selectedFarmName;
-  int? _selectedAnimalTypeId;
-  int? _selectedBreedId;
-  String _selectedGender = 'female';
-  String _selectedStatus = 'active';
-
-  DateTime? _dateOfBirth;
-  DateTime? _purchaseDate;
-
-  // Data lists
-  List<dynamic> _farms = [];
   List<dynamic> _animalTypes = [];
-  List<dynamic> _allBreeds = [];
+  List<dynamic> _breeds = [];
   List<dynamic> _filteredBreeds = [];
 
-  bool _isLoadingData = true;
-  bool _isSubmitting = false;
+  bool _isLoadingTypes = true;
+  bool _isLoadingBreeds = true;
 
+  int? _selectedTypeFilter; // null = all
+
+  // ──────────────────────────────────────────────
+  // Lifecycle
+  // ──────────────────────────────────────────────
   @override
   void initState() {
     super.initState();
-    _animController = AnimationController(
+    _tabController = TabController(
+      length: 2,
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      initialIndex: widget.initialTabIndex,
     );
-    _fadeAnim =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _animController.forward();
-
-    final farm = widget.preselectedFarm;
-    if (farm != null) {
-      _selectedFarmId = _toInt(farm['id']);
-      _selectedFarmName = farm['name']?.toString();
-    }
-
-    _loadInitialData();
+    _loadTypes();
+    _loadBreeds();
   }
 
   @override
   void dispose() {
-    _animController.dispose();
-    _tagNumberCtrl.dispose();
-    _nameCtrl.dispose();
-    _priceCtrl.dispose();
-    _colorCtrl.dispose();
-    _weightCtrl.dispose();
-    _notesCtrl.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
-  // ───────────────────────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────
   // Helpers
-  // ───────────────────────────────────────────────────────────────────────────
-
-  /// Lenient id parsing: returns null when the value is not a number.
-  static int? _toInt(dynamic value) =>
-      value is int ? value : int.tryParse(value.toString());
-
-  /// Strict id parsing: throws when the value is not a number.
-  static int _parseId(dynamic value) =>
+  // ──────────────────────────────────────────────
+  static int _toInt(dynamic value) =>
       value is int ? value : int.parse(value.toString());
 
-  /// The API list in `res['data']`, or null if the call failed or it is empty.
-  static List<dynamic>? _nonEmptyList(Map res) {
-    final data = res['data'];
-    return (res['success'] == true && data is List && data.isNotEmpty)
-        ? data
-        : null;
+  void _onAddPressed() {
+    if (_tabController.index == 0) {
+      _showAnimalTypeDialog();
+    } else {
+      _showBreedDialog();
+    }
   }
 
-  String _formatDate(DateTime dt) {
-    return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
-  }
-
-  // ───────────────────────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────
   // Data loading
-  // ───────────────────────────────────────────────────────────────────────────
-
-  Future<void> _loadInitialData() async {
-    setState(() => _isLoadingData = true);
-
-    try {
-      if (_selectedFarmId == null) await _loadFarms();
-      await _loadAnimalTypes();
-      await _loadBreeds();
-      _filterBreeds();
-    } catch (_) {
-      // In case of error, set fallback safe defaults
-      _animalTypes = _errorAnimalTypes;
-      _selectedAnimalTypeId = 1;
-      _allBreeds = _errorBreeds;
-      _filterBreeds();
-    } finally {
-      if (mounted) setState(() => _isLoadingData = false);
-    }
-  }
-
-  /// Loads farms (only when none is pre-selected) and picks the first one.
-  Future<void> _loadFarms() async {
-    final farmRes = await AuthService.getFarms();
-    if (farmRes['success'] == true && farmRes['data'] != null) {
-      final data = farmRes['data'];
-      if (data is List) {
-        _farms = data;
-      } else if (data is Map) {
-        _farms = data['farms'] ?? data['data'] ?? [];
-      }
-      if (_farms.isNotEmpty) {
-        _selectedFarmId = _toInt(_farms.first['id']);
-        _selectedFarmName = _farms.first['name']?.toString();
-      }
-    }
-  }
-
-  /// Loads animal types and selects the first one by default.
-  Future<void> _loadAnimalTypes() async {
-    final typesRes = await AuthService.getAnimalTypes();
-    _animalTypes = _nonEmptyList(typesRes) ?? _defaultAnimalTypes;
-
-    if (_animalTypes.isNotEmpty) {
-      _selectedAnimalTypeId = _toInt(_animalTypes.first['id']);
+  // ──────────────────────────────────────────────
+  Future<void> _loadTypes() async {
+    setState(() => _isLoadingTypes = true);
+    final res = await AuthService.getAnimalTypes();
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is List) {
+      setState(() {
+        _animalTypes = res['data'];
+        _isLoadingTypes = false;
+      });
+    } else {
+      setState(() => _isLoadingTypes = false);
     }
   }
 
   Future<void> _loadBreeds() async {
-    final breedsRes = await AuthService.getBreeds();
-    _allBreeds = _nonEmptyList(breedsRes) ?? _defaultBreeds;
-  }
-
-  void _filterBreeds() {
-    if (_selectedAnimalTypeId == null) {
-      _filteredBreeds = _allBreeds;
-    } else {
-      _filteredBreeds = _allBreeds.where((b) {
-        final tid = b['animal_type_id'];
-        return tid != null &&
-            tid.toString() == _selectedAnimalTypeId.toString();
-      }).toList();
-    }
-
-    if (_filteredBreeds.isNotEmpty) {
-      final currentMatch = _filteredBreeds.any(
-        (b) => b['id'].toString() == _selectedBreedId.toString(),
-      );
-      if (!currentMatch) {
-        _selectedBreedId = _toInt(_filteredBreeds.first['id']);
-      }
-    } else {
-      _selectedBreedId = null;
-    }
-  }
-
-  // ───────────────────────────────────────────────────────────────────────────
-  // Actions
-  // ───────────────────────────────────────────────────────────────────────────
-
-  Future<void> _pickDate({required bool isDob}) async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: isDob
-          ? (_dateOfBirth ?? now.subtract(const Duration(days: 365)))
-          : (_purchaseDate ?? now),
-      firstDate: DateTime(2000),
-      lastDate: now,
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: _green,
-              onPrimary: Colors.black,
-              surface: _panel,
-              onSurface: Colors.white,
-            ),
-            dialogTheme: const DialogThemeData(
-              backgroundColor: _dialogBg,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null) {
+    setState(() => _isLoadingBreeds = true);
+    final res = await AuthService.getBreeds();
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is List) {
       setState(() {
-        if (isDob) {
-          _dateOfBirth = picked;
-        } else {
-          _purchaseDate = picked;
-        }
+        _breeds = res['data'];
+        _isLoadingBreeds = false;
       });
+      _applyBreedFilter();
+    } else {
+      setState(() => _isLoadingBreeds = false);
     }
   }
 
-  Future<void> _openTypesBreedsManager(int tabIndex) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => AnimalTypesBreedsScreen(initialTabIndex: tabIndex),
+  void _applyBreedFilter() {
+    setState(() {
+      if (_selectedTypeFilter == null) {
+        _filteredBreeds = _breeds;
+      } else {
+        _filteredBreeds = _breeds.where((b) {
+          final tid = b['animal_type_id'];
+          return tid != null &&
+              tid.toString() == _selectedTypeFilter.toString();
+        }).toList();
+      }
+    });
+  }
+
+  // ──────────────────────────────────────────────
+  // Reusable dialog widgets
+  // ──────────────────────────────────────────────
+  InputDecoration _inputDecoration(String hint) {
+    OutlineInputBorder outline(Color color, [double width = 1.0]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: _textHint),
+      filled: true,
+      fillColor: _fieldFill,
+      border: outline(_border),
+      enabledBorder: outline(_border),
+      focusedBorder: outline(_accentGreen, 1.5),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    int maxLines = 1,
+  }) {
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      style: const TextStyle(color: _textDark),
+      decoration: _inputDecoration(hint),
+    );
+  }
+
+  Widget _buildActiveCheckbox({
+    required bool value,
+    required ValueChanged<bool?> onChanged,
+  }) {
+    return Row(
+      children: [
+        Checkbox(
+          value: value,
+          activeColor: _primaryGreen,
+          checkColor: Colors.white,
+          onChanged: onChanged,
+        ),
+        const Text(
+          'Active',
+          style: TextStyle(color: _textLabel, fontWeight: FontWeight.w500),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildDialogActions({
+    required BuildContext ctx,
+    required bool isEdit,
+    required bool isSaving,
+    required VoidCallback onSave,
+  }) {
+    return [
+      TextButton(
+        onPressed: () => Navigator.of(ctx).pop(),
+        child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+      ),
+      ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _primaryGreen,
+          foregroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        onPressed: isSaving ? null : onSave,
+        child: isSaving
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: Colors.white),
+              )
+            : Text(isEdit ? 'Update' : 'Create'),
+      ),
+    ];
+  }
+
+  // ──────────────────────────────────────────────
+  // Dialog: Add / Edit Animal Type
+  // ──────────────────────────────────────────────
+  Future<void> _showAnimalTypeDialog([Map<String, dynamic>? existing]) async {
+    final isEdit = existing != null;
+    final nameCtrl =
+        TextEditingController(text: existing?['name']?.toString() ?? '');
+    final descCtrl =
+        TextEditingController(text: existing?['description']?.toString() ?? '');
+    bool status = existing?['status'] ?? true;
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) {
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(
+              isEdit ? 'Edit Animal Type' : 'Add Animal Type',
+              style: const TextStyle(
+                  color: _primaryGreen, fontWeight: FontWeight.w800),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Name *', style: _labelStyle),
+                  const SizedBox(height: 6),
+                  _buildTextField(
+                    controller: nameCtrl,
+                    hint: 'e.g. Cow, Buffalo, Goat',
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Description', style: _labelStyle),
+                  const SizedBox(height: 6),
+                  _buildTextField(
+                    controller: descCtrl,
+                    hint: 'e.g. Dairy cow',
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 10),
+                  _buildActiveCheckbox(
+                    value: status,
+                    onChanged: (val) => setDlgState(() => status = val ?? true),
+                  ),
+                ],
+              ),
+            ),
+            actions: _buildDialogActions(
+              ctx: ctx,
+              isEdit: isEdit,
+              isSaving: isSaving,
+              onSave: () async {
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty) return;
+
+                setDlgState(() => isSaving = true);
+
+                Map<String, dynamic> res;
+                if (isEdit) {
+                  res = await AuthService.updateAnimalType(
+                    id: _toInt(existing['id']),
+                    name: name,
+                    description: descCtrl.text.trim(),
+                    status: status,
+                  );
+                } else {
+                  res = await AuthService.createAnimalType(
+                    name: name,
+                    description: descCtrl.text.trim(),
+                    status: status,
+                  );
+                }
+
+                if (!ctx.mounted) return;
+                Navigator.of(ctx).pop();
+
+                if (res['success'] == true) {
+                  _showSnackBar(res['message'] ?? 'Saved successfully!',
+                      isError: false);
+                  _loadTypes();
+                } else {
+                  _showSnackBar(res['message'] ?? 'Failed to save.',
+                      isError: true);
+                }
+              },
+            ),
+          );
+        },
       ),
     );
-    _loadInitialData();
   }
 
-  Future<void> _submitAnimal() async {
-    if (!_formKey.currentState!.validate()) return;
+  // ──────────────────────────────────────────────
+  // Dialog: Add / Edit Breed
+  // ──────────────────────────────────────────────
+  Future<void> _showBreedDialog([Map<String, dynamic>? existing]) async {
+    final isEdit = existing != null;
+    final nameCtrl =
+        TextEditingController(text: existing?['name']?.toString() ?? '');
+    final descCtrl =
+        TextEditingController(text: existing?['description']?.toString() ?? '');
+    bool status = existing?['status'] ?? true;
 
-    if (_selectedFarmId == null) {
-      _showSnackBar('Please select or specify a farm first.', isError: true);
-      return;
+    int? typeId;
+    if (existing != null && existing['animal_type_id'] != null) {
+      typeId = existing['animal_type_id'] is int
+          ? existing['animal_type_id'] as int
+          : int.tryParse(existing['animal_type_id'].toString());
+    } else if (_selectedTypeFilter != null) {
+      typeId = _selectedTypeFilter;
+    } else if (_animalTypes.isNotEmpty) {
+      typeId = _animalTypes.first['id'] is int
+          ? _animalTypes.first['id'] as int
+          : int.tryParse(_animalTypes.first['id'].toString());
     }
 
-    if (_selectedAnimalTypeId == null) {
-      _showSnackBar('Please select an animal type.', isError: true);
-      return;
-    }
+    bool isSaving = false;
 
-    setState(() => _isSubmitting = true);
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setDlgState) {
+          return AlertDialog(
+            backgroundColor: Colors.white,
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(
+              isEdit ? 'Edit Breed' : 'Add Breed',
+              style: const TextStyle(
+                  color: _primaryGreen, fontWeight: FontWeight.w800),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Animal Type *', style: _labelStyle),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: _fieldFill,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _border),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: typeId,
+                        isExpanded: true,
+                        dropdownColor: Colors.white,
+                        items: _animalTypes.map((t) {
+                          final tid = _toInt(t['id']);
+                          return DropdownMenuItem<int>(
+                            value: tid,
+                            child: Text(
+                              t['name'] ?? 'Type #$tid',
+                              style: const TextStyle(color: _textDark),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) => setDlgState(() => typeId = val),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Breed Name *', style: _labelStyle),
+                  const SizedBox(height: 6),
+                  _buildTextField(
+                    controller: nameCtrl,
+                    hint: 'e.g. Gir, Murrah, Jersey',
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Description', style: _labelStyle),
+                  const SizedBox(height: 6),
+                  _buildTextField(
+                    controller: descCtrl,
+                    hint: 'e.g. Indian Gir cattle breed',
+                    maxLines: 2,
+                  ),
+                  const SizedBox(height: 10),
+                  _buildActiveCheckbox(
+                    value: status,
+                    onChanged: (val) => setDlgState(() => status = val ?? true),
+                  ),
+                ],
+              ),
+            ),
+            actions: _buildDialogActions(
+              ctx: ctx,
+              isEdit: isEdit,
+              isSaving: isSaving,
+              onSave: () async {
+                final name = nameCtrl.text.trim();
+                if (name.isEmpty || typeId == null) return;
 
-    final result = await AuthService.createAnimal(
-      farmId: _selectedFarmId!,
-      animalTypeId: _selectedAnimalTypeId!,
-      breedId: _selectedBreedId,
-      tagNumber: _tagNumberCtrl.text.trim().toUpperCase(),
-      name: _nameCtrl.text.trim(),
-      gender: _selectedGender,
-      dateOfBirth: _dateOfBirth != null ? _formatDate(_dateOfBirth!) : null,
-      purchaseDate:
-          _purchaseDate != null ? _formatDate(_purchaseDate!) : null,
-      purchasePrice: _priceCtrl.text.trim(),
-      color: _colorCtrl.text.trim(),
-      weight: _weightCtrl.text.trim(),
-      status: _selectedStatus,
-      notes: _notesCtrl.text.trim(),
+                setDlgState(() => isSaving = true);
+
+                Map<String, dynamic> res;
+                if (isEdit) {
+                  res = await AuthService.updateBreed(
+                    id: _toInt(existing['id']),
+                    animalTypeId: typeId!,
+                    name: name,
+                    description: descCtrl.text.trim(),
+                    status: status,
+                  );
+                } else {
+                  res = await AuthService.createBreed(
+                    animalTypeId: typeId!,
+                    name: name,
+                    description: descCtrl.text.trim(),
+                    status: status,
+                  );
+                }
+
+                if (!ctx.mounted) return;
+                Navigator.of(ctx).pop();
+
+                if (res['success'] == true) {
+                  _showSnackBar(res['message'] ?? 'Saved successfully!',
+                      isError: false);
+                  _loadBreeds();
+                } else {
+                  _showSnackBar(res['message'] ?? 'Failed to save breed.',
+                      isError: true);
+                }
+              },
+            ),
+          );
+        },
+      ),
     );
+  }
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+  // ──────────────────────────────────────────────
+  // Delete actions
+  // ──────────────────────────────────────────────
+  Future<bool> _confirmDelete({
+    required String title,
+    required String message,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          title,
+          style:
+              const TextStyle(color: _textDark, fontWeight: FontWeight.w700),
+        ),
+        content: Text(message, style: const TextStyle(color: _textBody)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _red,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
 
-    if (result['success'] == true) {
-      final createdAnimal = result['data'];
-      _showSnackBar(
-        result['message'] ?? 'Animal created successfully!',
-        isError: false,
-      );
+  Future<void> _deleteAnimalType(int id, String name) async {
+    final confirmed = await _confirmDelete(
+      title: 'Delete Animal Type',
+      message: 'Are you sure you want to delete "$name"?',
+    );
+    if (!confirmed) return;
 
-      // Give a tiny delay for the snackbar, then pop back with the created data
-      await Future.delayed(const Duration(milliseconds: 600));
-      if (!mounted) return;
-
-      Navigator.of(context).pop(createdAnimal);
+    final res = await AuthService.deleteAnimalType(id);
+    if (res['success'] == true) {
+      _showSnackBar('Animal type deleted successfully.', isError: false);
+      _loadTypes();
     } else {
-      _showSnackBar(_extractErrorMessage(result), isError: true);
+      _showSnackBar(res['message'] ?? 'Failed to delete animal type.',
+          isError: true);
     }
   }
 
-  /// The first validation error if present, otherwise the general message.
-  String _extractErrorMessage(Map result) {
-    String errMsg = result['message'] ?? 'Failed to create animal.';
-    final errors = result['errors'];
-    if (errors is Map && errors.isNotEmpty) {
-      final firstVal = errors.values.first;
-      if (firstVal is List && firstVal.isNotEmpty) {
-        errMsg = firstVal.first.toString();
-      } else {
-        errMsg = firstVal.toString();
-      }
+  Future<void> _deleteBreed(int id, String name) async {
+    final confirmed = await _confirmDelete(
+      title: 'Delete Breed',
+      message: 'Are you sure you want to delete breed "$name"?',
+    );
+    if (!confirmed) return;
+
+    final res = await AuthService.deleteBreed(id);
+    if (res['success'] == true) {
+      _showSnackBar('Breed deleted successfully.', isError: false);
+      _loadBreeds();
+    } else {
+      _showSnackBar(res['message'] ?? 'Failed to delete breed.',
+          isError: true);
     }
-    return errMsg;
   }
 
   void _showSnackBar(String message, {required bool isError}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Row(
-          children: [
-            Icon(
-              isError ? Icons.error_outline : Icons.check_circle_outline,
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(message,
-                  style: const TextStyle(color: Colors.white, fontSize: 13)),
-            ),
-          ],
-        ),
-        backgroundColor: isError ? _red : _successGreen,
+        content: Text(message, style: const TextStyle(color: Colors.white)),
+        backgroundColor: isError ? _red : _greenStrong,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 3),
       ),
     );
   }
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // Screen layout
-  // ───────────────────────────────────────────────────────────────────────────
-
+  // ──────────────────────────────────────────────
+  // Build
+  // ──────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _pageBg,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_pageBg, _darkGreenBg, _tealBg],
-          ),
+      backgroundColor: _bg,
+      appBar: _buildAppBar(),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _onAddPressed,
+        backgroundColor: _primaryGreen,
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        label: const Text(
+          'Add New',
+          style: TextStyle(
+              color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
         ),
-        child: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnim,
-            child: Column(
+      ),
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
               children: [
-                _buildHeader(),
-                Expanded(
-                  child: _isLoadingData
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: _green,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : _buildForm(),
-                ),
+                _buildTypesTab(),
+                _buildBreedsTab(),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  AppBar _buildAppBar() {
+    return AppBar(
+      backgroundColor: _primaryGreen,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back_ios_new_rounded,
+            color: Colors.white, size: 20),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      title: const Text(
+        'Types & Breeds',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
         ),
       ),
+      centerTitle: true,
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.add_circle_outline_rounded,
+              color: Colors.white, size: 22),
+          onPressed: _onAddPressed,
+          tooltip: 'Add New',
+        ),
+        const SizedBox(width: 4),
+      ],
     );
   }
 
   Widget _buildHeader() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-      child: Row(
+    return Container(
+      color: Colors.white,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: _white(0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _white(0.08)),
-              ),
-              child: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white70, size: 18),
+          const Text(
+            'Livestock Classification',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: _primaryGreen,
+              letterSpacing: -0.3,
             ),
           ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add New Animal',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'Register cattle to your farm',
-                  style: TextStyle(color: Colors.white54, fontSize: 12),
-                ),
-              ],
+          const SizedBox(height: 2),
+          const Text(
+            'Manage cattle categories and pure/cross breeds',
+            style: TextStyle(fontSize: 12, color: _textMuted),
+          ),
+          const SizedBox(height: 14),
+          _buildTabBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabBar() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: _bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: TabBar(
+        controller: _tabController,
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        indicator: BoxDecoration(
+          color: _primaryGreen,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        labelColor: Colors.white,
+        unselectedLabelColor: _textBody,
+        labelStyle:
+            const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+        tabs: [
+          _buildTab(Icons.category_rounded, 'Types (${_animalTypes.length})'),
+          _buildTab(Icons.auto_awesome_rounded, 'Breeds (${_breeds.length})'),
+        ],
+      ),
+    );
+  }
+
+  Tab _buildTab(IconData icon, String label) {
+    return Tab(
+      height: 38,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 16),
+          const SizedBox(width: 6),
+          Text(label),
+        ],
+      ),
+    );
+  }
+
+  // ──────────────────────────────────────────────
+  // Shared list widgets
+  // ──────────────────────────────────────────────
+  Widget _buildEmptyState({
+    required IconData icon,
+    required String message,
+    required String buttonLabel,
+    required VoidCallback onPressed,
+  }) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, color: _textHint, size: 52),
+          const SizedBox(height: 12),
+          Text(message, style: _emptyTitleStyle),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(
+            onPressed: onPressed,
+            icon: const Icon(Icons.add_rounded, size: 18),
+            label: Text(buttonLabel),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _primaryGreen,
+              foregroundColor: Colors.white,
             ),
           ),
         ],
@@ -462,646 +716,271 @@ class _AnimalRegisterScreenState extends State<AnimalRegisterScreen>
     );
   }
 
-  Widget _buildForm() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildFarmBanner(),
-            const SizedBox(height: 20),
-            ..._section('Animal Identity', _green, _identityFields()),
-            ..._section('Characteristics', _teal, _characteristicsFields()),
-            ..._section('Dates & Purchase', _purple, _datesFields()),
-            ..._section('Notes & Remarks', _orange, _notesFields(),
-                gapAfter: 28),
-            _buildSubmitButton(),
-            const SizedBox(height: 40),
-          ],
+  Widget _buildStatusBadge(bool status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: status ? _greenSoft : _greySoft,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        status ? 'ACTIVE' : 'INACTIVE',
+        style: TextStyle(
+          color: status ? _greenStrong : _textMuted,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
   }
 
-  /// Section header + card + spacing below.
-  List<Widget> _section(
-    String title,
-    Color color,
-    List<Widget> children, {
-    double gapAfter = 20,
+  Widget _buildListCard({
+    required Color iconBg,
+    required Color iconColor,
+    required IconData icon,
+    required Widget title,
+    required String desc,
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
   }) {
-    return [
-      _sectionHeader(title, color),
-      const SizedBox(height: 12),
-      _buildCard(children),
-      SizedBox(height: gapAfter),
-    ];
-  }
-
-  // ── Farm banner ──
-
-  String get _farmTitle {
-    final title = _selectedFarmName ??
-        (widget.preselectedFarm != null
-            ? widget.preselectedFarm!['name']
-            : 'Farm');
-    return title ?? 'My Farm';
-  }
-
-  Widget _buildFarmBanner() {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _green.withValues(alpha: 0.15),
-            _teal.withValues(alpha: 0.08),
-          ],
-        ),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _green.withValues(alpha: 0.3)),
+        border: Border.all(color: _border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: _green.withValues(alpha: 0.2),
-              shape: BoxShape.circle,
+              color: iconBg,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.agriculture_rounded,
-                color: _green, size: 22),
+            child: Icon(icon, color: iconColor, size: 22),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'TARGET FARM',
-                  style: TextStyle(
-                    color: _green,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                title,
+                if (desc.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    desc,
+                    style: const TextStyle(color: _textMuted, fontSize: 12),
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _farmTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                ],
               ],
             ),
           ),
-          if (widget.preselectedFarm == null && _farms.length > 1)
-            _buildFarmSwitcher(),
+          IconButton(
+            icon: const Icon(Icons.edit_rounded, color: _accentGreen, size: 19),
+            onPressed: onEdit,
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline_rounded,
+                color: _red, size: 19),
+            onPressed: onDelete,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildFarmSwitcher() {
-    return PopupMenuButton<int>(
-      icon: const Icon(Icons.swap_horiz_rounded, color: _green),
-      color: _panel,
-      onSelected: (id) {
-        final found = _farms.firstWhere(
-          (f) => f['id'].toString() == id.toString(),
-          orElse: () => null,
-        );
-        setState(() {
-          _selectedFarmId = id;
-          _selectedFarmName = found?['name'];
-        });
-      },
-      itemBuilder: (context) {
-        return _farms.map((f) {
-          final fid = _parseId(f['id']);
-          return PopupMenuItem<int>(
-            value: fid,
-            child: Text(
-              f['name'] ?? 'Farm #$fid',
-              style: const TextStyle(color: Colors.white),
+  // ──────────────────────────────────────────────
+  // Types tab
+  // ──────────────────────────────────────────────
+  Widget _buildTypesTab() {
+    if (_isLoadingTypes) {
+      return const Center(
+        child: CircularProgressIndicator(color: _primaryGreen),
+      );
+    }
+
+    if (_animalTypes.isEmpty) {
+      return _buildEmptyState(
+        icon: Icons.category_outlined,
+        message: 'No animal types found',
+        buttonLabel: 'Add Animal Type',
+        onPressed: () => _showAnimalTypeDialog(),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _loadTypes,
+      color: _primaryGreen,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+        itemCount: _animalTypes.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          final t = _animalTypes[i] as Map<String, dynamic>;
+          final id = _toInt(t['id']);
+          final name = t['name']?.toString() ?? 'Unnamed';
+          final desc = t['description']?.toString() ?? '';
+          final status = t['status'] == true;
+
+          return _buildListCard(
+            iconBg: _greenSoft,
+            iconColor: _greenStrong,
+            icon: Icons.category_rounded,
+            title: Row(
+              children: [
+                Text(name, style: _cardTitleStyle),
+                const SizedBox(width: 8),
+                _buildStatusBadge(status),
+              ],
             ),
+            desc: desc,
+            onEdit: () => _showAnimalTypeDialog(t),
+            onDelete: () => _deleteAnimalType(id, name),
           );
-        }).toList();
-      },
-    );
-  }
-
-  // ── Form sections ──
-
-  List<Widget> _identityFields() {
-    return [
-      // Tag Number (Required)
-      _buildField(
-        controller: _tagNumberCtrl,
-        label: 'Tag Number * (e.g. HF-001)',
-        icon: Icons.qr_code_rounded,
-        validator: (val) {
-          if (val == null || val.trim().isEmpty) {
-            return 'Tag number is required';
-          }
-          return null;
         },
-      ),
-      const SizedBox(height: 14),
-
-      _buildField(
-        controller: _nameCtrl,
-        label: 'Animal Name (e.g. Gauri)',
-        icon: Icons.pets_rounded,
-      ),
-      const SizedBox(height: 14),
-
-      // Animal Type
-      _buildDropdown(
-        label: 'Animal Type *',
-        icon: Icons.category_rounded,
-        trailingAction: _buildManageAction(tabIndex: 0, color: _green),
-        value: _selectedAnimalTypeId,
-        items: _dropdownItems(_animalTypes),
-        onChanged: (val) {
-          setState(() {
-            _selectedAnimalTypeId = val;
-            _filterBreeds();
-          });
-        },
-      ),
-      const SizedBox(height: 14),
-
-      // Breed
-      _buildDropdown(
-        label: 'Breed',
-        icon: Icons.auto_awesome_rounded,
-        trailingAction: _buildManageAction(tabIndex: 1, color: _teal),
-        value: _selectedBreedId,
-        items: _dropdownItems(_filteredBreeds),
-        onChanged: (val) {
-          setState(() => _selectedBreedId = val);
-        },
-      ),
-    ];
-  }
-
-  List<Widget> _characteristicsFields() {
-    return [
-      const Text('Gender *', style: _labelStyle),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: _buildGenderOption(
-              label: 'Female (♀)',
-              value: 'female',
-              icon: Icons.female_rounded,
-              color: const Color(0xFFFF6584),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildGenderOption(
-              label: 'Male (♂)',
-              value: 'male',
-              icon: Icons.male_rounded,
-              color: const Color(0xFF4D96FF),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      Row(
-        children: [
-          Expanded(
-            child: _buildField(
-              controller: _weightCtrl,
-              label: 'Weight (kg)',
-              icon: Icons.scale_rounded,
-              keyboardType: _decimalKeyboard,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildField(
-              controller: _colorCtrl,
-              label: 'Color (e.g. Red)',
-              icon: Icons.palette_outlined,
-            ),
-          ),
-        ],
-      ),
-    ];
-  }
-
-  List<Widget> _datesFields() {
-    return [
-      Row(
-        children: [
-          Expanded(
-            child: _buildDateTile(
-              label: 'Date of Birth',
-              date: _dateOfBirth,
-              icon: Icons.cake_outlined,
-              onTap: () => _pickDate(isDob: true),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: _buildDateTile(
-              label: 'Purchase Date',
-              date: _purchaseDate,
-              icon: Icons.calendar_today_rounded,
-              onTap: () => _pickDate(isDob: false),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 14),
-
-      _buildField(
-        controller: _priceCtrl,
-        label: 'Purchase Price (₹)',
-        icon: Icons.currency_rupee_rounded,
-        keyboardType: _decimalKeyboard,
-      ),
-      const SizedBox(height: 14),
-
-      const Text('Status', style: _labelStyle),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          _buildStatusPill('active', 'Active', _green),
-          const SizedBox(width: 8),
-          _buildStatusPill('sold', 'Sold', _orange),
-          const SizedBox(width: 8),
-          _buildStatusPill('deceased', 'Deceased', _red),
-        ],
-      ),
-    ];
-  }
-
-  List<Widget> _notesFields() {
-    return [
-      _buildField(
-        controller: _notesCtrl,
-        label: 'Notes (e.g. Healthy Gir cow, vaccinated)',
-        icon: Icons.notes_rounded,
-        maxLines: 3,
-      ),
-    ];
-  }
-
-  Widget _buildSubmitButton() {
-    return Container(
-      width: double.infinity,
-      height: 54,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [_green, _teal]),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: _green.withValues(alpha: 0.35),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _isSubmitting ? null : _submitAnimal,
-          borderRadius: BorderRadius.circular(16),
-          child: Center(
-            child: _isSubmitting
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      color: Colors.black87,
-                      strokeWidth: 2.5,
-                    ),
-                  )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_circle_outline_rounded,
-                        color: _tealBg,
-                        size: 22,
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Register Animal',
-                        style: TextStyle(
-                          color: _tealBg,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
       ),
     );
   }
 
-  // ───────────────────────────────────────────────────────────────────────────
-  // Helper widgets
-  // ───────────────────────────────────────────────────────────────────────────
+  // ──────────────────────────────────────────────
+  // Breeds tab
+  // ──────────────────────────────────────────────
+  Widget _buildBreedsTab() {
+    if (_isLoadingBreeds) {
+      return const Center(
+        child: CircularProgressIndicator(color: _primaryGreen),
+      );
+    }
 
-  Widget _sectionHeader(String title, Color color) {
-    return Row(
+    return Column(
       children: [
-        Container(
-          width: 4,
-          height: 18,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
+        if (_animalTypes.isNotEmpty) _buildTypeFilterBar(),
+        Expanded(
+          child: _filteredBreeds.isEmpty
+              ? _buildEmptyState(
+                  icon: Icons.auto_awesome_outlined,
+                  message: 'No breeds found',
+                  buttonLabel: 'Add Breed',
+                  onPressed: () => _showBreedDialog(),
+                )
+              : _buildBreedList(),
         ),
       ],
     );
   }
 
-  Widget _buildCard(List<Widget> children) {
+  Widget _buildTypeFilterBar() {
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: _white(0.04),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _white(0.07)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: children,
-      ),
-    );
-  }
-
-  /// Decoration shared by the gender options and status pills.
-  BoxDecoration _selectableDecoration({
-    required bool isSelected,
-    required Color color,
-    required double selectedAlpha,
-    required double radius,
-  }) {
-    return BoxDecoration(
-      color: isSelected ? color.withValues(alpha: selectedAlpha) : _white(0.04),
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(
-        color: isSelected ? color : _white(0.1),
-        width: isSelected ? 1.5 : 1,
-      ),
-    );
-  }
-
-  Widget _buildGenderOption({
-    required String label,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    final isSelected = _selectedGender == value;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedGender = value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: _selectableDecoration(
-          isSelected: isSelected,
-          color: color,
-          selectedAlpha: 0.2,
-          radius: 12,
-        ),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: isSelected ? color : Colors.white60, size: 18),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white60,
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
+            _buildTypeFilterChip(null, 'All Types'),
+            ..._animalTypes.map((t) {
+              return Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: _buildTypeFilterChip(_toInt(t['id']), t['name'] ?? ''),
+              );
+            }),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildStatusPill(String value, String label, Color color) {
-    final isSelected = _selectedStatus == value;
+  Widget _buildBreedList() {
+    return RefreshIndicator(
+      onRefresh: _loadBreeds,
+      color: _primaryGreen,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 90),
+        itemCount: _filteredBreeds.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, i) {
+          final b = _filteredBreeds[i] as Map<String, dynamic>;
+          final id = _toInt(b['id']);
+          final name = b['name']?.toString() ?? 'Unnamed';
+          final desc = b['description']?.toString() ?? '';
+          final type = b['animal_type'] is Map
+              ? b['animal_type']['name']?.toString()
+              : null;
+          final status = b['status'] == true;
+
+          return _buildListCard(
+            iconBg: _blueSoft,
+            iconColor: _blueStrong,
+            icon: Icons.auto_awesome_rounded,
+            title: Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(name, style: _cardTitleStyle),
+                if (type != null) _buildTypeTag(type),
+                _buildStatusBadge(status),
+              ],
+            ),
+            desc: desc,
+            onEdit: () => _showBreedDialog(b),
+            onDelete: () => _deleteBreed(id, name),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTypeTag(String type) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: _blueSoft,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        type,
+        style: const TextStyle(
+          color: _blueStrong,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTypeFilterChip(int? typeId, String label) {
+    final isSelected = _selectedTypeFilter == typeId;
     return GestureDetector(
-      onTap: () => setState(() => _selectedStatus = value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: _selectableDecoration(
-          isSelected: isSelected,
-          color: color,
-          selectedAlpha: 0.25,
-          radius: 20,
+      onTap: () {
+        setState(() => _selectedTypeFilter = typeId);
+        _applyBreedFilter();
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? _primaryGreen : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: isSelected ? _primaryGreen : _border),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? color : Colors.white60,
+            color: isSelected ? Colors.white : _textBody,
             fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildDateTile({
-    required String label,
-    required DateTime? date,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: _labelStyle),
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: _white(0.05),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: _white(0.1)),
-            ),
-            child: Row(
-              children: [
-                Icon(icon, color: _green, size: 18),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    date != null ? _formatDate(date) : 'Select date',
-                    style: TextStyle(
-                      color: date != null ? Colors.white : Colors.white38,
-                      fontSize: 13,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// "Manage / Add" link shown next to the type and breed dropdown labels.
-  Widget _buildManageAction({required int tabIndex, required Color color}) {
-    return GestureDetector(
-      onTap: () => _openTypesBreedsManager(tabIndex),
-      child: Row(
-        children: [
-          Icon(Icons.add_circle_outline_rounded, color: color, size: 13),
-          const SizedBox(width: 4),
-          Text(
-            'Manage / Add',
-            style: TextStyle(
-              color: color,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<DropdownMenuItem<int>> _dropdownItems(List<dynamic> list) {
-    return list.map((e) {
-      return DropdownMenuItem<int>(
-        value: _parseId(e['id']),
-        child: Text(
-          e['name'] ?? 'Unknown',
-          style: const TextStyle(color: Colors.white),
-        ),
-      );
-    }).toList();
-  }
-
-  Widget _buildDropdown({
-    required String label,
-    required IconData icon,
-    required int? value,
-    required List<DropdownMenuItem<int>> items,
-    required ValueChanged<int?> onChanged,
-    Widget? trailingAction,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: _labelStyle),
-            if (trailingAction != null) trailingAction,
-          ],
-        ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: _white(0.05),
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: _white(0.1)),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<int>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: _panel,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded,
-                  color: Colors.white60),
-              hint: const Text('Select',
-                  style: TextStyle(color: Colors.white38, fontSize: 13)),
-              items: items,
-              onChanged: onChanged,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  OutlineInputBorder _outline(Color color, [double width = 1]) {
-    return OutlineInputBorder(
-      borderRadius: BorderRadius.circular(11),
-      borderSide: BorderSide(color: color, width: width),
-    );
-  }
-
-  Widget _buildField({
-    required TextEditingController controller,
-    required String label,
-    required IconData icon,
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-    String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: _labelStyle),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          validator: validator,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-          decoration: InputDecoration(
-            prefixIcon: Padding(
-              padding: const EdgeInsets.only(left: 4),
-              child: Icon(icon, color: _green, size: 18),
-            ),
-            prefixIconConstraints:
-                const BoxConstraints(minWidth: 40, minHeight: 40),
-            filled: true,
-            fillColor: _white(0.05),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            border: _outline(_white(0.1)),
-            enabledBorder: _outline(_white(0.1)),
-            focusedBorder: _outline(_green, 1.5),
-            errorBorder: _outline(_red),
-            focusedErrorBorder: _outline(_red, 1.5),
-            errorStyle: const TextStyle(color: _errorText, fontSize: 11),
-          ),
-        ),
-      ],
     );
   }
 }
