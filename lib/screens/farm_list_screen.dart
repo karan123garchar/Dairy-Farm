@@ -29,8 +29,7 @@ class _FarmListScreenState extends State<FarmListScreen>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _fadeAnim =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut);
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _loadFarms();
   }
 
@@ -82,8 +81,11 @@ class _FarmListScreenState extends State<FarmListScreen>
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: const Text(
@@ -97,7 +99,11 @@ class _FarmListScreenState extends State<FarmListScreen>
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 22),
+            icon: const Icon(
+              Icons.refresh_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
             onPressed: _loadFarms,
             tooltip: 'Refresh',
           ),
@@ -106,9 +112,9 @@ class _FarmListScreenState extends State<FarmListScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          final result = await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const FarmRegisterScreen()),
-          );
+          final result = await Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const FarmRegisterScreen()));
           if (result != null) _loadFarms();
         },
         backgroundColor: _primaryGreen,
@@ -155,8 +161,10 @@ class _FarmListScreenState extends State<FarmListScreen>
                   ],
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFDCFCE7),
                     borderRadius: BorderRadius.circular(12),
@@ -164,8 +172,11 @@ class _FarmListScreenState extends State<FarmListScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.domain_rounded,
-                          size: 14, color: Color(0xFF15803D)),
+                      const Icon(
+                        Icons.domain_rounded,
+                        size: 14,
+                        color: Color(0xFF15803D),
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${_farms.length}',
@@ -186,12 +197,13 @@ class _FarmListScreenState extends State<FarmListScreen>
           Expanded(
             child: _isLoading
                 ? const Center(
-                    child: CircularProgressIndicator(color: _primaryGreen))
+                    child: CircularProgressIndicator(color: _primaryGreen),
+                  )
                 : _error != null
-                    ? _buildError()
-                    : _farms.isEmpty
-                        ? _buildEmpty()
-                        : _buildList(),
+                ? _buildError()
+                : _farms.isEmpty
+                ? _buildEmpty()
+                : _buildList(),
           ),
         ],
       ),
@@ -211,8 +223,7 @@ class _FarmListScreenState extends State<FarmListScreen>
             farm: farm,
             onTap: () async {
               final updated = await Navigator.of(context).push(
-                MaterialPageRoute(
-                    builder: (_) => FarmDetailScreen(farm: farm)),
+                MaterialPageRoute(builder: (_) => FarmDetailScreen(farm: farm)),
               );
               if (updated != null) _loadFarms();
             },
@@ -234,16 +245,20 @@ class _FarmListScreenState extends State<FarmListScreen>
               color: const Color(0xFFDCFCE7),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.agriculture_rounded,
-                color: Color(0xFF15803D), size: 40),
+            child: const Icon(
+              Icons.agriculture_rounded,
+              color: Color(0xFF15803D),
+              size: 40,
+            ),
           ),
           const SizedBox(height: 18),
           const Text(
             'No Farms Registered Yet',
             style: TextStyle(
-                color: Color(0xFF111827),
-                fontSize: 17,
-                fontWeight: FontWeight.w700),
+              color: Color(0xFF111827),
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 6),
           const Text(
@@ -269,16 +284,20 @@ class _FarmListScreenState extends State<FarmListScreen>
                 color: Color(0xFFFEE2E2),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.error_outline_rounded,
-                  color: Color(0xFFDC2626), size: 36),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: Color(0xFFDC2626),
+                size: 36,
+              ),
             ),
             const SizedBox(height: 18),
             const Text(
               'Failed to load farms',
               style: TextStyle(
-                  color: Color(0xFF111827),
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700),
+                color: Color(0xFF111827),
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 6),
             Text(
@@ -295,7 +314,8 @@ class _FarmListScreenState extends State<FarmListScreen>
                 backgroundColor: _primaryGreen,
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ],
@@ -387,12 +407,21 @@ class _FarmCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined,
-                          color: Color(0xFF9CA3AF), size: 13),
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: Color(0xFF9CA3AF),
+                        size: 13,
+                      ),
                       const SizedBox(width: 3),
                       Text(
-                        [city, state].where((s) => s.isNotEmpty).join(', ').isNotEmpty
-                            ? [city, state].where((s) => s.isNotEmpty).join(', ')
+                        [
+                              city,
+                              state,
+                            ].where((s) => s.isNotEmpty).join(', ').isNotEmpty
+                            ? [
+                                city,
+                                state,
+                              ].where((s) => s.isNotEmpty).join(', ')
                             : 'Location not specified',
                         style: const TextStyle(
                           color: Color(0xFF6B7280),
@@ -408,8 +437,10 @@ class _FarmCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: status
                         ? const Color(0xFFDCFCE7)
@@ -428,8 +459,11 @@ class _FarmCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Icon(Icons.arrow_forward_ios_rounded,
-                    color: Color(0xFF9CA3AF), size: 14),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: Color(0xFF9CA3AF),
+                  size: 14,
+                ),
               ],
             ),
           ],
