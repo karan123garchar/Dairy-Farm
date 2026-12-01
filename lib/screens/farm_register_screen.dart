@@ -37,12 +37,11 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
-    _fadeAnim =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut);
-    _slideAnim =
-        Tween<Offset>(begin: const Offset(0, 0.12), end: Offset.zero).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOut),
-    );
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _animController.forward();
   }
 
@@ -82,14 +81,18 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
     setState(() => _isLoading = false);
 
     if (result['success'] == true) {
-      _showSnackBar(result['message'] ?? 'Farm created successfully!',
-          isError: false);
+      _showSnackBar(
+        result['message'] ?? 'Farm created successfully!',
+        isError: false,
+      );
       await Future.delayed(const Duration(milliseconds: 800));
       if (!mounted) return;
       Navigator.of(context).pop(result['data']); // return farm data to caller
     } else {
-      _showSnackBar(result['message'] ?? 'Failed to create farm.',
-          isError: true);
+      _showSnackBar(
+        result['message'] ?? 'Failed to create farm.',
+        isError: true,
+      );
     }
   }
 
@@ -105,15 +108,15 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
             ),
             const SizedBox(width: 10),
             Expanded(
-                child: Text(message,
-                    style: const TextStyle(color: Colors.white))),
+              child: Text(message, style: const TextStyle(color: Colors.white)),
+            ),
           ],
         ),
-        backgroundColor:
-            isError ? const Color(0xFFE53E3E) : const Color(0xFF38A169),
+        backgroundColor: isError
+            ? const Color(0xFFE53E3E)
+            : const Color(0xFF38A169),
         behavior: SnackBarBehavior.floating,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 3),
       ),
@@ -129,11 +132,7 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0F0F1A),
-              Color(0xFF0D1F0D),
-              Color(0xFF0F1E1A),
-            ],
+            colors: [Color(0xFF0F0F1A), Color(0xFF0D1F0D), Color(0xFF0F1E1A)],
           ),
         ),
         child: SafeArea(
@@ -146,7 +145,9 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                   // ── Top Bar ──
                   Padding(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 20),
+                      horizontal: 24,
+                      vertical: 20,
+                    ),
                     child: Row(
                       children: [
                         GestureDetector(
@@ -158,13 +159,14 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                               color: Colors.white.withValues(alpha: 0.06),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                  color:
-                                      Colors.white.withValues(alpha: 0.08)),
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
                             ),
                             child: const Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                color: Colors.white70,
-                                size: 18),
+                              Icons.arrow_back_ios_new_rounded,
+                              color: Colors.white70,
+                              size: 18,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -184,15 +186,15 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                           height: 42,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF43E97B),
-                                Color(0xFF38F9D7)
-                              ],
+                              colors: [Color(0xFF43E97B), Color(0xFF38F9D7)],
                             ),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.agriculture_rounded,
-                              color: Colors.white, size: 22),
+                          child: const Icon(
+                            Icons.agriculture_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
                         ),
                       ],
                     ),
@@ -209,7 +211,9 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                           children: [
                             // ── Section: Farm Info ──
                             _sectionHeader(
-                                '🌾 Farm Information', const Color(0xFF43E97B)),
+                              '🌾 Farm Information',
+                              const Color(0xFF43E97B),
+                            ),
                             const SizedBox(height: 14),
                             _buildCard([
                               _buildField(
@@ -234,7 +238,9 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
 
                             // ── Section: Owner Info ──
                             _sectionHeader(
-                                '👤 Owner Details', const Color(0xFF667EEA)),
+                              '👤 Owner Details',
+                              const Color(0xFF667EEA),
+                            ),
                             const SizedBox(height: 14),
                             _buildCard([
                               _buildField(
@@ -279,8 +285,8 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                                     return 'Email is required';
                                   }
                                   if (!RegExp(
-                                          r'^[\w.-]+@[\w.-]+\.\w+$')
-                                      .hasMatch(v)) {
+                                    r'^[\w.-]+@[\w.-]+\.\w+$',
+                                  ).hasMatch(v)) {
                                     return 'Enter a valid email address';
                                   }
                                   return null;
@@ -291,7 +297,9 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
 
                             // ── Section: Location ──
                             _sectionHeader(
-                                '📍 Location', const Color(0xFFED8936)),
+                              '📍 Location',
+                              const Color(0xFFED8936),
+                            ),
                             const SizedBox(height: 14),
                             _buildCard([
                               _buildField(
@@ -315,8 +323,8 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                                       icon: Icons.location_city_outlined,
                                       validator: (v) =>
                                           v == null || v.trim().isEmpty
-                                              ? 'City required'
-                                              : null,
+                                          ? 'City required'
+                                          : null,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -328,8 +336,8 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                                       icon: Icons.map_outlined,
                                       validator: (v) =>
                                           v == null || v.trim().isEmpty
-                                              ? 'State required'
-                                              : null,
+                                          ? 'State required'
+                                          : null,
                                     ),
                                   ),
                                 ],
@@ -382,9 +390,7 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                                               Color(0xFF38F9D7),
                                             ],
                                           ),
-                                    color: _isLoading
-                                        ? Colors.white12
-                                        : null,
+                                    color: _isLoading ? Colors.white12 : null,
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   child: Container(
@@ -394,17 +400,19 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
                                             width: 24,
                                             height: 24,
                                             child: CircularProgressIndicator(
-                                                color: Colors.white,
-                                                strokeWidth: 2.5),
+                                              color: Colors.white,
+                                              strokeWidth: 2.5,
+                                            ),
                                           )
                                         : const Row(
                                             mainAxisAlignment:
                                                 MainAxisAlignment.center,
                                             children: [
                                               Icon(
-                                                  Icons.agriculture_rounded,
-                                                  color: Colors.white,
-                                                  size: 20),
+                                                Icons.agriculture_rounded,
+                                                color: Colors.white,
+                                                size: 20,
+                                              ),
                                               SizedBox(width: 10),
                                               Text(
                                                 'Register Farm',
@@ -494,9 +502,10 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
         Text(
           label,
           style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-              fontWeight: FontWeight.w500),
+            color: Colors.white70,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         const SizedBox(height: 7),
         TextFormField(
@@ -509,32 +518,41 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
-                color: Colors.white.withValues(alpha: 0.28), fontSize: 13),
+              color: Colors.white.withValues(alpha: 0.28),
+              fontSize: 13,
+            ),
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 4),
-              child:
-                  Icon(icon, color: const Color(0xFF43E97B), size: 19),
+              child: Icon(icon, color: const Color(0xFF43E97B), size: 19),
             ),
-            prefixIconConstraints:
-                const BoxConstraints(minWidth: 44, minHeight: 44),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 44,
+              minHeight: 44,
+            ),
             filled: true,
             fillColor: Colors.white.withValues(alpha: 0.05),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.1),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: Color(0xFF43E97B), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFF43E97B),
+                width: 1.5,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -542,11 +560,12 @@ class _FarmRegisterScreenState extends State<FarmRegisterScreen>
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: Color(0xFFE53E3E), width: 1.5),
+              borderSide: const BorderSide(
+                color: Color(0xFFE53E3E),
+                width: 1.5,
+              ),
             ),
-            errorStyle:
-                const TextStyle(color: Color(0xFFFC8181), fontSize: 11),
+            errorStyle: const TextStyle(color: Color(0xFFFC8181), fontSize: 11),
           ),
         ),
       ],
